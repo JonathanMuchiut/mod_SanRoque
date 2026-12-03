@@ -305,6 +305,34 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   .timeline .btn { height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
+/* ---------- Análisis de sensibilidad ---------- */
+.sens-btn { color: var(--accent); border-color: var(--accent); }
+.sens-corto { display: none; }
+@media (max-width: 1100px) { .sens-largo { display: none; } .sens-corto { display: inline; } }
+.sens-card { width: min(1240px, 100%); }
+.sens-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.sens-tab { border: 1px solid transparent; border-bottom: 0; background: none; color: var(--muted); font-family: var(--ui); font-size: 14px; font-weight: 600;
+  padding: 8px 14px; border-radius: 6px 6px 0 0; cursor: pointer; margin-bottom: -1px; }
+.sens-tab[aria-selected="true"] { color: var(--ink); background: var(--field); border-color: var(--line); }
+.sens-ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; }
+.sens-ctrl label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.sens-ctrl select { min-width: 150px; max-width: 280px; }
+.sens-maps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sens-map { display: grid; gap: 4px; align-content: start; }
+.sens-map-h { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.sens-map-h i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.sens-map canvas { display: block; width: 100%; height: auto; margin: 0 auto; background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: crosshair; }
+.sens-time { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.sens-time input[type=range] { width: 100%; }
+.sens-cv { display: block; width: 100%; height: clamp(260px, 48vh, 460px); background: var(--field); border: 1px solid var(--line); border-radius: 4px; }
+.sens-pcv { display: block; width: min(560px, 100%); height: clamp(320px, 56vh, 540px); background: var(--field); border: 1px solid var(--line); border-radius: 4px; margin: 0 auto; }
+.sens-ley { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.sens-ley span { display: inline-flex; align-items: center; gap: 6px; }
+.sens-ley i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+.sens-ley i.med { width: 8px; height: 8px; border-radius: 50%; }
+.sens-val { font-family: var(--mono); font-size: 12.5px; min-height: 1.4em; }
+.sens-pane { display: grid; gap: 10px; }
+@media (max-width: 760px) { .sens-maps { grid-template-columns: 1fr; } .sens-time { grid-template-columns: auto auto minmax(0, 1fr); } .sens-time .tlabel { grid-column: 1 / -1; } .sens-ctrl select { min-width: 0; max-width: 100%; } .sens-ctrl label { flex: 1 1 45%; } }
 </style>
 
 
@@ -317,6 +345,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   <div class="top-ctrl">
     <label class="tc"><span>Período</span><select id="periodo"></select></label>
     <label class="tc"><span>Variable</span><select id="campo" data-s></select></label>
+    <button class="btn menu-btn sens-btn" id="sensBtn" aria-haspopup="dialog" aria-expanded="false">≋ <span class="sens-largo">Análisis de s</span><span class="sens-corto">S</span>ensibilidad</button>
     <button class="btn menu-btn alerta-btn" id="alertaBtn" aria-haspopup="dialog">⚠ Alerta</button>
     <button class="btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="panel">☰ Configuración</button>
   </div>
@@ -417,6 +446,64 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
     <p class="hint">Tocá un gráfico para llevar el mapa a ese instante.</p>
   </div>
 </div>
+<div class="modal" id="sensModal" hidden>
+  <div class="modal-card sens-card" role="dialog" aria-modal="true" aria-labelledby="sensTit">
+    <div class="modal-head"><div><div class="modal-tit" id="sensTit">Análisis de sensibilidad</div><div class="modal-sub" id="sensSub">Comparación entre corridas que se superponen en el tiempo</div></div><button class="pop-x" id="sensX" aria-label="Cerrar">×</button></div>
+    <div class="sens-tabs" role="tablist">
+      <button class="sens-tab" role="tab" id="sensTabMapas" data-pane="sensMapas" aria-selected="true">Mapas</button>
+      <button class="sens-tab" role="tab" id="sensTabSeries" data-pane="sensSeries" aria-selected="false">Series temporales</button>
+      <button class="sens-tab" role="tab" id="sensTabPerfiles" data-pane="sensPerfiles" aria-selected="false">Perfiles verticales</button>
+    </div>
+    <section class="sens-pane" id="sensMapas">
+      <div class="sens-ctrl">
+        <label>Período A<select id="smA"></select></label>
+        <label>Período B<select id="smB"></select></label>
+        <label>Variable<select id="smVar"></select></label>
+      </div>
+      <div class="sens-time">
+        <button class="btn icon" id="smPrev" title="Instante anterior">‹</button>
+        <button class="btn icon" id="smNext" title="Instante siguiente">›</button>
+        <input type="range" id="smSlider" min="0" max="0" value="0" aria-label="Instante en común">
+        <div class="tlabel" id="smTlabel">—</div>
+      </div>
+      <div class="sens-maps">
+        <div class="sens-map"><div class="sens-map-h" id="smHA"></div><canvas id="smCvA" aria-label="Mapa del período A"></canvas></div>
+        <div class="sens-map"><div class="sens-map-h" id="smHB"></div><canvas id="smCvB" aria-label="Mapa del período B"></canvas></div>
+      </div>
+      <div class="sens-val" id="smVal"></div>
+      <p class="hint">Solo se recorren los instantes que tienen los dos períodos. Los dos mapas usan la misma escala de colores y el mismo zoom que el mapa principal. Tocá un mapa para ver el valor de esa celda en las dos corridas.</p>
+    </section>
+    <section class="sens-pane" id="sensSeries" hidden>
+      <div class="sens-ctrl">
+        <label>Período de referencia<select id="ssRef"></select></label>
+        <label>Estación<select id="ssEst"></select></label>
+        <label>Variable<select id="ssVar"></select></label>
+        <label>Profundidad<select id="ssCapa"><option value="sup">Superficie</option><option value="fondo">Fondo</option><option value="media">Media de la columna</option></select></label>
+      </div>
+      <canvas class="sens-cv" id="ssCv" aria-label="Series temporales de todas las corridas que se superponen con el período de referencia"></canvas>
+      <div class="sens-ley" id="ssLey"></div>
+      <div class="modal-foot"><span class="hint">Se muestran todas las corridas que pisan alguna parte del período de referencia. La línea gruesa es la de referencia.</span><button class="btn" id="ssCsv">Exportar series (.csv)</button></div>
+    </section>
+    <section class="sens-pane" id="sensPerfiles" hidden>
+      <div class="sens-ctrl">
+        <label>Período de referencia<select id="spRef"></select></label>
+        <label>Estación<select id="spEst"></select></label>
+        <label>Variable<select id="spVar"></select></label>
+      </div>
+      <div class="sens-time">
+        <button class="btn icon" id="spPrev" title="Instante anterior">‹</button>
+        <button class="btn icon" id="spNext" title="Instante siguiente">›</button>
+        <input type="range" id="spSlider" min="0" max="0" value="0" aria-label="Instante del perfil">
+        <div class="tlabel" id="spTlabel">—</div>
+      </div>
+      <canvas class="sens-pcv" id="spCv" aria-label="Perfiles verticales de las corridas que tienen ese instante"></canvas>
+      <div class="sens-ley" id="spLey"></div>
+      <p class="hint">Para el instante elegido, el perfil de cada corrida que lo incluye. Si hay mediciones de campo cerca de ese instante (según la tolerancia del perfil), se agregan como puntos negros.</p>
+    </section>
+    <p class="msg" id="sensMsg"></p>
+  </div>
+</div>
+
 
 <div class="modal" id="perfModal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-label="Perfil vertical">
@@ -531,6 +618,8 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
       <summary>Vectores</summary>
       <div class="sec">
         <div class="row"><span class="l">Mostrar vectores</span><div class="cell-r"><input type="checkbox" id="vecOn" checked data-s></div></div>
+        <div class="row"><span class="l">Líneas de corriente <small>(en lugar de los vectores)</small></span><div class="cell-r"><input type="checkbox" id="lcOn" data-s></div></div>
+        <div class="row"><label for="lcSep">Separación entre líneas [px]</label><input type="number" id="lcSep" min="6" step="1" value="18" data-s></div>
         <div class="row"><label for="vecCada">Un vector cada [celdas]</label><input type="number" id="vecCada" min="1" step="1" value="3" data-s></div>
         <div class="row"><label for="vecEscala">Escala [px por m/s]</label>
           <div class="cell-r"><input type="number" id="vecEscala" min="0" step="any" value="250" data-s><button class="btn" id="vecAuto" title="Calcular escala automática">Auto</button></div></div>
@@ -1266,6 +1355,7 @@ function render(k = st.k, fast = false, f = 0) {
   if (o.malla) drawMesh(G, o);
   if (vals && o.isoOn) drawIso(G, vals, sc, o);
   if (o.vecOn && st.vel && !fast) drawVectors(o, k, map);
+  if (o.lcOn && st.vel && !fast && o.campo === "mag") drawLineas(o, k, map);
   drawNorth(o, map); drawScaleBar(o, map, g); if (!fast) drawRef(o, map);
   drawStations();
   drawManchas(k, o, f);
@@ -1353,7 +1443,7 @@ function onCampoChanged(user) {
   $("rowAgua").hidden = c !== "ninguno";
   document.querySelectorAll("[data-escala]").forEach((el) => { el.hidden = c === "ninguno"; });
   // por defecto, vectores solo con el campo de velocidad (el usuario puede activarlos después)
-  $("vecOn").checked = c === "mag";
+  $("vecOn").checked = c === "mag" && !($("lcOn") && $("lcOn").checked);
   if (user) {
     $("paleta").value = paletaSugerida(c);
     $("invertir").checked = false; $("logEsc").checked = false;
@@ -2725,7 +2815,9 @@ async function iniciarVisor() {
     if (!Array.isArray(st.periodos) || !st.periodos.length) throw new Error("todavía no hay períodos publicados.");
     $("periodo").innerHTML = st.periodos.map((p, i) => `<option value="${i}">${String(p.nombre).replace(/</g, "&lt;")}</option>`).join("");
     $("periodo").onchange = (e) => abrirPeriodo(+e.target.value);
-    await abrirPeriodo(0);
+    const ult = st.periodos.length - 1; // abre la modelación más nueva
+    $("periodo").value = String(ult);
+    await abrirPeriodo(ult);
   } catch (e) { msg.textContent = `No se pudieron leer los períodos: ${e.message || e}`; }
 }
 
@@ -3364,6 +3456,496 @@ $("alUmbral").addEventListener("input", () => schedule());
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !am.hidden) ver(false); });
   window.addEventListener("resize", () => { if (!am.hidden) schedule(); });
 }
+/* ---------- Líneas de corriente (campo de velocidad superficial) ---------- */
+// Se trazan en la pantalla: la velocidad de cada celda se lleva a una grilla de nodos cada 4 px, se suaviza
+// y se integra con pasos cortos (Runge-Kutta 2) desde semillas repartidas, sin que las líneas se acerquen
+// a menos de la mitad de la separación elegida (Jobard y Lefer, 1997).
+{ const optsL = opts; opts = () => { const o = optsL(); o.lcOn = !!($("lcOn") && $("lcOn").checked); o.lcSep = Math.max(6, parseFloat(($("lcSep") || {}).value) || 18); return o; }; }
+const lcCache = new WeakMap();
+function lcCampo(k, map) {
+  // cada celda activa pasa su velocidad a los nodos (cada 4 px) que caen dentro de su cuadrilátero en pantalla
+  const G = st.G, { u, v } = velFrame(matchIdx(st.vel, k)), S = 4, N = G.N;
+  const nx = Math.ceil(map.w / S) + 1, ny = Math.ceil(map.h / S) + 1, n = nx * ny;
+  const U = new Float32Array(n).fill(NaN), V = new Float32Array(n).fill(NaN);
+  for (const id of G.cells) {
+    const ue = u[id], vn = v[id]; if (!Number.isFinite(ue) || !Number.isFinite(vn)) continue;
+    const c4 = [id - 1 - N, id - 1, id, id - N];
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const c of c4) { x0 = Math.min(x0, G.pxC[c]); x1 = Math.max(x1, G.pxC[c]); y0 = Math.min(y0, G.pyC[c]); y1 = Math.max(y1, G.pyC[c]); }
+    const i0 = Math.max(0, Math.ceil((x0 - map.x) / S)), i1 = Math.min(nx - 1, Math.floor((x1 - map.x) / S));
+    const j0 = Math.max(0, Math.ceil((y0 - map.y) / S)), j1 = Math.min(ny - 1, Math.floor((y1 - map.y) / S));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++)
+      if (inQuad(G, id, map.x + i * S, map.y + j * S)) { U[j * nx + i] = ue; V[j * nx + i] = -vn; } // en pantalla, el norte es hacia arriba
+  }
+  // suavizado 3×3 (solo entre nodos con agua) para que las líneas no sigan el escalonado de las celdas
+  const Us = new Float32Array(n).fill(NaN), Vs = new Float32Array(n).fill(NaN);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const c = j * nx + i;
+    let su = 0, sv = 0, m = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+      const q = jj * nx + ii; if (Number.isFinite(U[q])) { su += U[q]; sv += V[q]; m++; }
+    }
+    if (Number.isFinite(U[c]) ? m : m >= 4) { Us[c] = su / m; Vs[c] = sv / m; } // también tapa huecos entre celdas chicas
+  }
+  const vel = (x, y) => {
+    // interpolación bilineal entre nodos; fuera del agua devuelve null
+    const fx = (x - map.x) / S, fy = (y - map.y) / S, i = Math.floor(fx), j = Math.floor(fy);
+    if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return null;
+    const a = fx - i, b = fy - j, w = [(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], c = [j * nx + i, j * nx + i + 1, (j + 1) * nx + i, (j + 1) * nx + i + 1];
+    let su = 0, sv = 0, sw = 0;
+    for (let q = 0; q < 4; q++) if (Number.isFinite(Us[c[q]])) { su += w[q] * Us[c[q]]; sv += w[q] * Vs[c[q]]; sw += w[q]; }
+    if (sw < 0.5) return null;
+    return [su / sw, sv / sw];
+  };
+  return vel;
+}
+function lcTrazar(o, k, map) {
+  const vel = lcCampo(k, map), dsep = o.lcSep, dtest = dsep * 0.5, h = 1.5, maxPasos = 1500;
+  const cs = dtest, gx = Math.ceil(map.w / cs) + 2, celdas = new Map(); // ocupación: puntos de las líneas ya aceptadas
+  const clave = (x, y) => Math.floor((y - map.y) / cs + 1) * gx + Math.floor((x - map.x) / cs + 1);
+  const cerca = (x, y, d) => {
+    const ci = Math.floor((x - map.x) / cs + 1), cj = Math.floor((y - map.y) / cs + 1), r = Math.ceil(d / cs), d2 = d * d;
+    for (let jj = cj - r; jj <= cj + r; jj++) for (let ii = ci - r; ii <= ci + r; ii++) {
+      const pts = celdas.get(jj * gx + ii); if (!pts) continue;
+      for (let q = 0; q < pts.length; q += 2) { const dx = pts[q] - x, dy = pts[q + 1] - y; if (dx * dx + dy * dy < d2) return true; }
+    }
+    return false;
+  };
+  const dir = (x, y) => { const w = vel(x, y); if (!w) return null; const s = Math.hypot(w[0], w[1]); return s > 1e-6 ? [w[0] / s, w[1] / s] : null; };
+  const tramo = (x, y, sg) => {
+    const pts = [];
+    for (let p = 0; p < maxPasos; p++) {
+      const d1 = dir(x, y); if (!d1) break;
+      const d2 = dir(x + sg * d1[0] * h / 2, y + sg * d1[1] * h / 2); if (!d2) break;
+      const nxp = x + sg * d2[0] * h, nyp = y + sg * d2[1] * h;
+      if (cerca(nxp, nyp, dtest)) break;
+      if (pts.length >= 40) { // corta las que se cierran sobre sí mismas
+        const L = pts.length; let vuelta = false;
+        for (let q = 0; q < L - 30; q += 2) { const dx = pts[q] - nxp, dy = pts[q + 1] - nyp; if (dx * dx + dy * dy < dtest * dtest * 0.25) { vuelta = true; break; } }
+        if (vuelta) break;
+      }
+      x = nxp; y = nyp; pts.push(x, y);
+    }
+    return pts;
+  };
+  const lineas = [];
+  for (let y = map.y + dsep / 2; y < map.y + map.h; y += dsep) for (let x = map.x + dsep / 2; x < map.x + map.w; x += dsep) {
+    if (!dir(x, y) || cerca(x, y, dsep)) continue;
+    const ad = tramo(x, y, 1), at = tramo(x, y, -1), pts = [];
+    for (let q = at.length - 2; q >= 0; q -= 2) pts.push(at[q], at[q + 1]);
+    pts.push(x, y, ...ad);
+    if (pts.length < 2 * Math.max(6, dsep / h)) continue; // descarta trazos muy cortos
+    lineas.push(pts);
+    for (let q = 0; q < pts.length; q += 2) { const c = clave(pts[q], pts[q + 1]); let a = celdas.get(c); if (!a) celdas.set(c, a = []); a.push(pts[q], pts[q + 1]); }
+  }
+  return lineas;
+}
+function drawLineas(o, k, map) {
+  const key = [st.geomKey, matchIdx(st.vel, k), o.lcSep].join("|");
+  let c = lcCache.get(st.vel);
+  if (!c || c.key !== key) { c = { key, lineas: lcTrazar(o, k, map) }; lcCache.set(st.vel, c); }
+  const sc = Math.max(1, o.f / 26), path = new Path2D(), puntas = new Path2D();
+  for (const pts of c.lineas) {
+    path.moveTo(pts[0], pts[1]); for (let q = 2; q < pts.length; q += 2) path.lineTo(pts[q], pts[q + 1]);
+    // punta de flecha en la mitad de la línea, en el sentido de la corriente
+    const m = 2 * Math.floor(pts.length / 4); if (m < 4 || m + 3 >= pts.length) continue;
+    let dx = pts[m + 2] - pts[m - 2], dy = pts[m + 3] - pts[m - 1]; const s = Math.hypot(dx, dy); if (!s) continue; dx /= s; dy /= s;
+    const L = 11 * sc, W = 5 * sc, bx = pts[m] - dx * L, by = pts[m + 1] - dy * L;
+    puntas.moveTo(pts[m] + dx * L * 0.3, pts[m + 1] + dy * L * 0.3); puntas.lineTo(bx - dy * W, by + dx * W); puntas.lineTo(bx + dy * W, by - dx * W); puntas.closePath();
+  }
+  ctx.save(); ctx.strokeStyle = "#000000"; ctx.fillStyle = "#000000"; ctx.lineWidth = 1.6 * sc; ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.stroke(path); ctx.fill(puntas); ctx.restore();
+}
+// vectores y líneas de corriente son excluyentes
+$("lcOn").addEventListener("input", () => { if ($("lcOn").checked) $("vecOn").checked = false; else if ($("campo").value === "mag") $("vecOn").checked = true; });
+$("vecOn").addEventListener("input", () => { if ($("vecOn").checked) $("lcOn").checked = false; });
+/* ---------- Análisis de sensibilidad: comparar corridas que se superponen en el tiempo ---------- */
+const sens = { light: new Map(), full: new Map(), tok: 0, mA: null, mB: null, mapT: [], mapK: 0, selId: null, perfT: [], perfK: 0, csv: null };
+const SENS_TOL = 45 * 60e3; // dos salidas son "el mismo instante" si difieren en menos de 45 min
+const sensEsc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const sensMsg = (t) => { $("sensMsg").textContent = t || ""; };
+const sensRango = (p) => [parseTime(p.desde), parseTime(p.hasta)];
+function sensSolapan(a, b) { const [a0, a1] = sensRango(a), [b0, b1] = sensRango(b); return a0 < b1 && b0 < a1; }
+function sensSolapados(i) { const r = st.periodos[i]; return st.periodos.map((_, j) => j).filter((j) => sensSolapan(r, st.periodos[j])); }
+const sensColor = (j) => AL_COLORES[j % AL_COLORES.length];
+
+/* --- lectura de períodos sin tocar el que está abierto en el mapa --- */
+async function sensLeer(i, completo) {
+  const p = st.periodos[i];
+  if (completo && sens.full.has(p.id)) return sens.full.get(p.id);
+  if (!completo && sens.light.has(p.id)) return sens.light.get(p.id);
+  const r = await fetch(p.archivo); if (!r.ok) throw new Error(`${p.nombre}: no se pudo descargar (${r.status}).`);
+  const buf = await descomprimir(await r.arrayBuffer()), u8 = new Uint8Array(buf);
+  if (buf.byteLength < 8 || String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== "D3DP") throw new Error(`${p.nombre}: el archivo del período no es válido.`);
+  const L = new DataView(buf).getUint32(4, true);
+  const meta = JSON.parse(new TextDecoder().decode(u8.subarray(8, 8 + L)));
+  const res = parseD3DV(descuantizarD3DV(buf.slice(8 + L)), p.nombre);
+  // versión liviana: perfiles en las estaciones (copiados, para no retener el período entero) y mediciones
+  sens.light.set(p.id, { i, id: p.id, nombre: p.nombre, est: res.est.map((e) => e.nombre),
+    perf: res.perf.map((q) => ({ ...q, data: q.data.slice(), prof: q.prof.slice() })),
+    meds: (meta.mediciones || []).map(([estTxt, t, z, varTxt, v]) => ({ est: normTxt(estTxt), t: tMed(t), z, varc: canonVar(varTxt), v })) });
+  if (!completo) return sens.light.get(p.id);
+  const F = { i, id: p.id, nombre: p.nombre, vel: res.campos.find((d) => d.tipo === "vector") || null,
+    escs: res.campos.filter((d) => d.tipo !== "vector"), autoCache: {} };
+  sens.full.set(p.id, F);
+  return F;
+}
+async function sensLivianos(idx) {
+  const out = [];
+  for (const [n, i] of idx.entries()) {
+    if (!sens.light.has(st.periodos[i].id)) sensMsg(`Cargando ${st.periodos[i].nombre} (${n + 1} de ${idx.length})…`);
+    out.push(await sensLeer(i, false));
+  }
+  sensMsg("");
+  return out;
+}
+function sensOpciones(sel, items, prev) {
+  // items: [{value, text}]; conserva la elección anterior si sigue existiendo
+  sel.innerHTML = items.map((o) => `<option value="${sensEsc(o.value)}">${sensEsc(o.text)}</option>`).join("");
+  if (items.some((o) => String(o.value) === String(prev))) sel.value = prev;
+}
+const sensPeriodosOpc = () => st.periodos.map((p, i) => ({ value: i, text: p.nombre })).reverse(); // lo más nuevo arriba
+
+/* --- Mapas de a pares --- */
+function sensVarsMapa(F) {
+  const out = []; if (F.vel) out.push({ value: "mag", text: "Velocidad superficial (módulo)" });
+  for (const d of F.escs) out.push({ value: "n:" + normTxt(d.variable), text: d.variable });
+  return out;
+}
+function sensCampoEn(F, key) {
+  if (key === "mag") return F.vel ? "mag" : null;
+  const j = F.escs.findIndex((d) => "n:" + normTxt(d.variable) === key);
+  return j < 0 ? null : "esc:" + j;
+}
+const sensDsDe = (F, campo) => campo === "mag" ? F.vel : F.escs[+campo.slice(4)];
+function sensConDatos(F, fn) {
+  // dibuja o calcula con los datos de otro período, sin perder el que está abierto
+  const g = { vel: st.vel, escs: st.escs, autoCache: st.autoCache, manchas: st.manchas };
+  st.vel = F.vel; st.escs = F.escs; st.autoCache = F.autoCache; st.manchas = [];
+  try { return fn(); } finally { st.vel = g.vel; st.escs = g.escs; st.autoCache = g.autoCache; st.manchas = g.manchas; }
+}
+{ const opts0 = opts; opts = () => { const o = opts0(); return st.optOv ? Object.assign(o, st.optOv) : o; }; }
+function sensValorCelda(F, campo, k, id) {
+  const ds = sensDsDe(F, campo), NM = ds.NM;
+  if (campo === "mag") { const o = k * 2 * NM; return Math.hypot(ds.data[o + id], ds.data[o + NM + id]); }
+  return ds.data[k * NM + id];
+}
+async function sensMapasCargar() {
+  const tok = ++sens.tok, iA = +$("smA").value;
+  const otros = sensSolapados(iA).filter((j) => j !== iA);
+  const prevB = $("smB").value;
+  const defB = otros.length ? otros.filter((j) => sensRango(st.periodos[j])[0] < sensRango(st.periodos[iA])[0]).pop() ?? otros[otros.length - 1] : null;
+  sensOpciones($("smB"), otros.map((j) => ({ value: j, text: st.periodos[j].nombre })).reverse(), otros.includes(+prevB) && prevB !== "" ? prevB : defB);
+  if (!otros.length) {
+    $("smB").innerHTML = `<option value="">(ningún período se superpone)</option>`;
+    sens.mA = sens.mB = null; sensMapasVacios("Ningún otro período se superpone con el período A."); return;
+  }
+  const iB = +$("smB").value;
+  try {
+    sensMsg(`Cargando ${st.periodos[iA].nombre}…`); const A = await sensLeer(iA, true); if (tok !== sens.tok) return;
+    sensMsg(`Cargando ${st.periodos[iB].nombre}…`); const B = await sensLeer(iB, true); if (tok !== sens.tok) return;
+    sensMsg("");
+    for (const id of [...sens.full.keys()]) if (id !== A.id && id !== B.id) sens.full.delete(id); // solo quedan los dos del mapa
+    const gA = A.vel || A.escs[0], gB = B.vel || B.escs[0], g = gridDs();
+    if (!g || gA.NM !== g.NM || gB.NM !== g.NM) { sens.mA = sens.mB = null; sensMapasVacios("Los períodos no tienen la misma grilla que el mapa principal."); return; }
+    sens.mA = A; sens.mB = B;
+    const vB = new Set(sensVarsMapa(B).map((o) => o.value));
+    const nombreMain = normTxt(campoNombre($("campo").value)), vs = sensVarsMapa(A).filter((o) => vB.has(o.value));
+    const prevV = $("smVar").value || (vs.find((o) => o.value === "n:" + nombreMain || (o.value === "mag" && $("campo").value === "mag")) || {}).value;
+    sensOpciones($("smVar"), vs, prevV);
+    sensMapasTiempos();
+  } catch (e) { if (tok === sens.tok) { sensMsg(e.message || String(e)); sensMapasVacios(""); } }
+}
+function sensMapasVacios(t) {
+  for (const id of ["smCvA", "smCvB"]) { const c = $(id); c.getContext("2d").clearRect(0, 0, c.width, c.height); }
+  $("smHA").textContent = ""; $("smHB").textContent = ""; $("smVal").textContent = t; $("smTlabel").textContent = "—";
+}
+function sensMapasTiempos() {
+  const A = sens.mA, B = sens.mB, key = $("smVar").value; if (!A || !B) return;
+  const cA = sensCampoEn(A, key), cB = sensCampoEn(B, key); if (!cA || !cB) return;
+  const dA = sensDsDe(A, cA), dB = sensDsDe(B, cB), tPrev = sens.mapT[sens.mapK];
+  sens.mapT = dA.timesOk && dB.timesOk ? dA.tms.filter((t) => Math.abs(dB.tms[nearestIdx(dB.tms, t)] - t) <= SENS_TOL) : [];
+  if (!sens.mapT.length) { sensMapasVacios("Los dos períodos no tienen instantes en común."); return; }
+  sens.mapK = Number.isFinite(tPrev) ? nearestIdx(sens.mapT, tPrev) : 0;
+  $("smSlider").max = String(sens.mapT.length - 1);
+  sensDibujarMapas();
+}
+function sensDibujarMapas() {
+  const A = sens.mA, B = sens.mB, key = $("smVar").value; if (!A || !B || !sens.mapT.length) return;
+  const cA = sensCampoEn(A, key), cB = sensCampoEn(B, key), t = sens.mapT[sens.mapK];
+  const kA = nearestIdx(sensDsDe(A, cA).tms, t), kB = nearestIdx(sensDsDe(B, cB).tms, t);
+  $("smSlider").value = String(sens.mapK);
+  $("smTlabel").innerHTML = `${fmtMs(t)} <small>· ${sens.mapK + 1}/${sens.mapT.length}</small>`;
+  // misma escala en los dos: la manual del mapa principal si es la misma variable; si no, la automática de ambos
+  const o = opts(), mismaVar = $("campo").value === "mag" ? key === "mag" : key === "n:" + normTxt(campoNombre($("campo").value));
+  // velocidad: vectores o líneas de corriente, según Configuración; otras variables: sin vectores
+  const ov = { auto: false, vmin: o.vmin, vmax: o.vmax, vecOn: key === "mag" && !o.lcOn, lcOn: key === "mag" && o.lcOn, log: mismaVar && o.log };
+  // paleta: la fija del visor para esa variable (velocidad → Jet, clorofila → verde); si no, la del mapa principal o Jet
+  const pal = sensConDatos(A, () => paletaFija(cA));
+  if (pal) { ov.paleta = pal; ov.invertir = false; } else if (!mismaVar) { ov.paleta = "jet"; ov.invertir = false; }
+  if (o.auto || !mismaVar) {
+    const rA = sensConDatos(A, () => autoRange(cA)), rB = sensConDatos(B, () => autoRange(cB));
+    ov.vmin = Math.min(rA.vmin, rB.vmin); ov.vmax = Math.max(rA.vmax, rB.vmax);
+    Object.assign(ov, sensRedondear(ov.vmin, ov.vmax, ov.log)); // rango común con extremos redondos
+  }
+  ov.bandas = sensBandas(ov.vmin, ov.vmax, ov.log); // las mismas bandas en los dos mapas
+  const vmin0 = $("vmin").value, vmax0 = $("vmax").value;
+  try {
+    for (const [F, campo, k, c, h, j] of [[A, cA, kA, $("smCvA"), $("smHA"), 0], [B, cB, kB, $("smCvB"), $("smHB"), 1]]) {
+      st.optOv = { ...ov, campo };
+      sensConDatos(F, () => render(k, false, 0));
+      if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
+      c.getContext("2d").drawImage(cv, 0, 0);
+      c.style.maxWidth = `calc(62vh * ${(cv.width / cv.height).toFixed(4)})`; // que entren los dos mapas sin scroll
+      h.innerHTML = `<i style="background:${sensColor(j)}"></i>${j ? "B" : "A"} · ${sensEsc(F.nombre)}`;
+    }
+  } finally {
+    st.optOv = null; $("vmin").value = vmin0; $("vmax").value = vmax0;
+    render(st.k, false, st.f || 0); // el mapa principal vuelve a su estado
+  }
+  sensValorSel(kA, kB, cA, cB);
+}
+function sensRedondear(vmin, vmax, log) {
+  // lleva los extremos a múltiplos del intervalo de las bandas (p. ej. 0–9,5 → 0–10, en bandas de 1)
+  if (!(vmax > vmin) || $("continuo").checked || log) return { vmin, vmax };
+  const pUser = parseFloat($("bandaPaso").value), paso = pUser > 0 ? pUser : niceStep(vmax - vmin, 10);
+  const r = (v) => +v.toPrecision(10);
+  return { vmin: r(Math.floor(vmin / paso + 1e-9) * paso), vmax: r(Math.ceil(vmax / paso - 1e-9) * paso) };
+}
+function sensBandas(vmin, vmax, log) {
+  // igual que bandasDesde(), pero con el rango común de los dos mapas
+  if ($("continuo").checked) return 0;
+  if (!(vmax > vmin)) return 10;
+  if (log && vmax > 0) { const lo = vmin > 0 ? vmin : vmax / 1000; return Math.max(1, Math.round(3 * Math.log10(vmax / lo))); }
+  const pUser = parseFloat($("bandaPaso").value), paso = pUser > 0 ? pUser : niceStep(vmax - vmin, 10);
+  return Math.min(200, Math.max(1, Math.round((vmax - vmin) / paso)));
+}
+function sensValorSel(kA, kB, cA, cB) {
+  const id = sens.selId, A = sens.mA, B = sens.mB;
+  if (id == null || !A || !B) { $("smVal").textContent = ""; return; }
+  const g = gridDs(), vA = sensValorCelda(A, cA, kA, id), vB = sensValorCelda(B, cB, kB, id);
+  const u = (cA === "mag" ? (A.vel.unidad || "m/s") : sensDsDe(A, cA).unidad) || "", d = cA === "mag" ? 3 : 2;
+  const f = (v) => Number.isFinite(v) ? fmtVal(v, d) : "—";
+  $("smVal").textContent = `Celda m=${Math.floor(id / g.N) + 1} n=${(id % g.N) + 1}:  A = ${f(vA)}  ·  B = ${f(vB)}  ·  A − B = ${f(vA - vB)} ${u}`;
+}
+function sensClickMapa(e) {
+  const c = e.currentTarget, r = c.getBoundingClientRect();
+  const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height;
+  if (!st.G) return;
+  const id = pickAt(px, py); sens.selId = id >= 0 ? id : null;
+  const A = sens.mA, B = sens.mB, key = $("smVar").value; if (!A || !B || !sens.mapT.length) return;
+  const cA = sensCampoEn(A, key), cB = sensCampoEn(B, key), t = sens.mapT[sens.mapK];
+  sensValorSel(nearestIdx(sensDsDe(A, cA).tms, t), nearestIdx(sensDsDe(B, cB).tms, t), cA, cB);
+}
+function sensMapaIr(k) { if (!sens.mapT.length) return; sens.mapK = Math.max(0, Math.min(sens.mapT.length - 1, k)); sensDibujarMapas(); }
+
+/* --- Series y perfiles: datos livianos de las estaciones --- */
+function sensVarsPerf(Ls) {
+  const m = new Map();
+  for (const L of Ls) for (const p of L.perf) {
+    const key = canonVar(p.variable);
+    if (!m.has(key)) m.set(key, { value: key, text: p.tipo === "vector" ? `${p.variable} (módulo)` : p.variable, unidad: p.unidad || "" });
+  }
+  return [...m.values()];
+}
+const sensPerfDe = (L, key) => L.perf.find((p) => canonVar(p.variable) === key) || null;
+const sensEstDe = (L, nombre) => L.est.findIndex((e) => normTxt(e) === normTxt(nombre));
+function sensEstaciones(Ls) { const s = []; for (const L of Ls) for (const e of L.est) if (!s.some((x) => normTxt(x) === normTxt(e))) s.push(e); return s; }
+function sensValorCapa(p, g, ti, capa) {
+  const r = perfilEn(p, "mag", g, ti); if (!r || !r.pts.length) return NaN;
+  const pts = r.pts;
+  if (capa === "sup") return pts[0].v;
+  if (capa === "fondo") return pts[pts.length - 1].v;
+  if (pts.length === 1 || !r.conZ) return pts.reduce((s, q) => s + q.v, 0) / pts.length;
+  let a = 0, w = 0;
+  for (let i = 1; i < pts.length; i++) { const dz = pts[i].z - pts[i - 1].z; a += dz * (pts[i].v + pts[i - 1].v) / 2; w += dz; }
+  return w > 0 ? a / w : pts[0].v;
+}
+function sensDefEst(sel, ests, prev) {
+  const def = prev && ests.some((e) => e === prev) ? prev : (ests.find((e) => normTxt(e) === "eml") || (st.est[st.selEst] || {}).nombre || ests[0]);
+  sensOpciones(sel, ests.map((e) => ({ value: e, text: e })), def);
+}
+function sensDefVar(sel, vs, prev) {
+  const def = prev && vs.some((v) => v.value === prev) ? prev : ((vs.find((v) => v.value === canonVar("Temperatura")) || vs[0]) || {}).value;
+  sensOpciones(sel, vs, def);
+}
+async function sensSeries() {
+  const tok = ++sens.tok, ref = +$("ssRef").value, idx = sensSolapados(ref);
+  let Ls; try { Ls = await sensLivianos(idx); } catch (e) { sensMsg(e.message || String(e)); return; }
+  if (tok !== sens.tok) return;
+  sens.sLs = Ls; sens.sRef = ref;
+  sensDefEst($("ssEst"), sensEstaciones(Ls), $("ssEst").value);
+  const vs = sensVarsPerf(Ls); sensDefVar($("ssVar"), vs, $("ssVar").value);
+  sensDibujarSeries();
+}
+function sensDibujarSeries() {
+  const Ls = sens.sLs; if (!Ls || $("sensSeries").hidden) return;
+  const key = $("ssVar").value, est = $("ssEst").value, capa = $("ssCapa").value, ref = sens.sRef;
+  const [x0, x1] = sensRango(st.periodos[ref]), series = [], ley = [];
+  let unidad = "";
+  Ls.forEach((L) => {
+    const j = L.i, p = sensPerfDe(L, key), g = sensEstDe(L, est);
+    if (!p || g < 0 || !p.idx.includes(g) || !p.timesOk) return;
+    unidad = unidad || p.unidad || "";
+    const v = []; for (let ti = 0; ti < p.nt; ti++) v.push(sensValorCapa(p, g, ti, capa));
+    const esRef = j === ref;
+    series.push({ x: p.tms, v, color: sensColor(j), ancho: esRef ? 3.2 : 1.8, nombre: L.nombre, esRef });
+    ley.push(`<span><i style="background:${sensColor(j)};height:${esRef ? 4 : 3}px"></i>${sensEsc(L.nombre)}${esRef ? " <small>(referencia)</small>" : ""}</span>`);
+  });
+  series.sort((a, b) => a.esRef - b.esRef); // la de referencia arriba de todo
+  if (!series.length) { $("ssLey").innerHTML = "Ninguna corrida tiene esa variable en esa estación."; alGrafico($("ssCv"), [], { x0, x1, y0: 0, y1: 1, unidad, fechas: true }); sens.csv = null; return; }
+  const enRango = series.map((s) => s.v.filter((_, i) => s.x[i] >= x0 && s.x[i] <= x1));
+  const [y0, y1] = alRango(enRango, []);
+  alGrafico($("ssCv"), series, { x0, x1, y0, y1, unidad, fechas: true, cursor: NaN });
+  $("ssLey").innerHTML = ley.join("");
+  sens.csv = { series, key, est, capa, unidad, x0, x1 };
+}
+async function sensExportarSeries() {
+  const d = sens.csv; if (!d) return;
+  const ts = [...new Set(d.series.flatMap((s) => s.x.filter((t) => t >= d.x0 && t <= d.x1)))].sort((a, b) => a - b);
+  const n = (v) => Number.isFinite(v) ? fmtVal(v, 4) : "";
+  const capaTxt = { sup: "superficie", fondo: "fondo", media: "media de la columna" }[d.capa];
+  const filas = [`# Visor San Roque - análisis de sensibilidad: ${$("ssVar").selectedOptions[0].textContent} (${capaTxt}) en ${d.est}`,
+    ["fecha", ...d.series.map((s) => `${s.nombre}${d.unidad ? " [" + d.unidad + "]" : ""}`)].join(";")];
+  for (const t of ts) filas.push([fmtMs(t), ...d.series.map((s) => { const i = nearestIdx(s.x, t); return Math.abs(s.x[i] - t) <= SENS_TOL ? n(s.v[i]) : ""; })].join(";"));
+  const nombre = `san_roque_sensibilidad_${normTxt(d.key).replace(/ /g, "_")}_${d.capa}_${normTxt(d.est).replace(/ /g, "_")}.csv`;
+  await guardar(new Blob(["﻿" + filas.join("\r\n") + "\r\n"], { type: "text/csv" }), nombre, false, "sensMsg");
+}
+
+async function sensPerfiles() {
+  const tok = ++sens.tok, ref = +$("spRef").value, idx = sensSolapados(ref);
+  let Ls; try { Ls = await sensLivianos(idx); } catch (e) { sensMsg(e.message || String(e)); return; }
+  if (tok !== sens.tok) return;
+  sens.pLs = Ls; sens.pRef = ref;
+  sensDefEst($("spEst"), sensEstaciones(Ls), $("spEst").value);
+  sensDefVar($("spVar"), sensVarsPerf(Ls), $("spVar").value);
+  sensPerfTiempos();
+}
+function sensPerfTiempos() {
+  const Ls = sens.pLs; if (!Ls) return;
+  const key = $("spVar").value, L = Ls.find((x) => x.i === sens.pRef), p = L && sensPerfDe(L, key), tPrev = sens.perfT[sens.perfK];
+  sens.perfT = p && p.timesOk ? [...p.tms] : [];
+  if (!sens.perfT.length) { $("spTlabel").textContent = "—"; $("spLey").textContent = "El período de referencia no tiene esa variable."; sensGraficoPerfil($("spCv"), [], [], ""); return; }
+  sens.perfK = Number.isFinite(tPrev) ? nearestIdx(sens.perfT, tPrev) : sens.perfT.length - 1;
+  $("spSlider").max = String(sens.perfT.length - 1);
+  sensDibujarPerfiles();
+}
+function sensDibujarPerfiles() {
+  const Ls = sens.pLs; if (!Ls || $("sensPerfiles").hidden || !sens.perfT.length) return;
+  const key = $("spVar").value, est = $("spEst").value, t = sens.perfT[sens.perfK], ref = sens.pRef;
+  $("spSlider").value = String(sens.perfK);
+  $("spTlabel").innerHTML = `${fmtMs(t)} <small>· ${sens.perfK + 1}/${sens.perfT.length}</small>`;
+  const series = [], ley = []; let unidad = "", conZ = false;
+  Ls.forEach((L) => {
+    const p = sensPerfDe(L, key), g = sensEstDe(L, est);
+    if (!p || g < 0 || !p.idx.includes(g) || !p.timesOk) return;
+    const ti = nearestIdx(p.tms, t); if (ti < 0 || Math.abs(p.tms[ti] - t) > SENS_TOL) return;
+    const r = perfilEn(p, "mag", g, ti); if (!r || !r.pts.length) return;
+    unidad = unidad || p.unidad || ""; conZ = conZ || r.conZ;
+    const esRef = L.i === ref;
+    series.push({ pts: r.pts, color: sensColor(L.i), ancho: esRef ? 3.2 : 1.8, esRef });
+    ley.push(`<span><i style="background:${sensColor(L.i)};height:${esRef ? 4 : 3}px"></i>${sensEsc(L.nombre)}${esRef ? " <small>(referencia)</small>" : ""}</span>`);
+  });
+  series.sort((a, b) => a.esRef - b.esRef);
+  // mediciones de campo cercanas a ese instante (de cualquiera de los períodos, sin repetir)
+  const tol = popts().tol * 3600e3, en = normTxt(est), porT = new Map();
+  for (const L of Ls) for (const m of L.meds) {
+    if (m.est !== en || m.varc !== key || !(Math.abs(m.t - t) <= tol)) continue;
+    if (!porT.has(m.t)) porT.set(m.t, new Map());
+    porT.get(m.t).set(m.z, m);
+  }
+  let med = [], tMedido = NaN;
+  for (const [tm, ms] of porT) if (!Number.isFinite(tMedido) || Math.abs(tm - t) < Math.abs(tMedido - t)) { tMedido = tm; med = [...ms.values()].sort((a, b) => a.z - b.z); }
+  if (med.length) ley.push(`<span><i class="med" style="background:var(--ink)"></i>Medido ${fmtMs(tMedido)}</span>`);
+  if (!series.length && !med.length) ley.push("Ninguna corrida tiene ese instante en esa estación.");
+  $("spLey").innerHTML = ley.join("");
+  sensGraficoPerfil($("spCv"), series, med, unidad, conZ || !series.length);
+}
+function sensGraficoPerfil(c, series, med, unidad, conZ = true) {
+  const dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect(); if (!r.width) return;
+  if (c.width !== Math.round(r.width * dpr) || c.height !== Math.round(r.height * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = getComputedStyle(document.documentElement), col = (v) => cs.getPropertyValue(v).trim();
+  const ink = col("--ink"), muted = col("--muted"), line = col("--line");
+  const W = r.width, H = r.height, L = 56, R = 16, T = 34, B = 16;
+  x.clearRect(0, 0, W, H);
+  if (!series.length && !med.length) return;
+  const [v0, v1] = alRango([...series.map((s) => s.pts.map((q) => q.v)), med.map((m) => m.v)], []);
+  let zmax = 0; for (const s of series) for (const q of s.pts) zmax = Math.max(zmax, q.z); for (const m of med) zmax = Math.max(zmax, m.z);
+  const zt = alTicks(0, zmax || 1), z1 = Math.max(zt.ticks[zt.ticks.length - 1], zmax) || 1;
+  const X = (v) => L + (v - v0) / ((v1 - v0) || 1) * (W - L - R), Y = (z) => T + z / z1 * (H - T - B);
+  const fnt = (s, w = 400) => `${w} ${s}px "Calibri", "Carlito", Arial, sans-serif`;
+  x.font = fnt(12); x.lineWidth = 1;
+  const xt = alTicks(v0, v1);
+  x.textAlign = "center"; x.textBaseline = "bottom";
+  for (const v of xt.ticks) { const xx = Math.round(X(v)) + 0.5; x.strokeStyle = line; x.beginPath(); x.moveTo(xx, T); x.lineTo(xx, H - B); x.stroke(); x.fillStyle = muted; x.fillText(fmtNum(v, xt.step), xx, T - 4); }
+  x.textAlign = "right"; x.textBaseline = "middle";
+  for (const z of zt.ticks) { const yy = Math.round(Y(z)) + 0.5; x.strokeStyle = line; x.beginPath(); x.moveTo(L, yy); x.lineTo(W - R, yy); x.stroke(); x.fillStyle = muted; x.fillText(fmtNum(z, zt.step), L - 6, yy); }
+  x.save(); x.translate(14, T + (H - T - B) / 2); x.rotate(-Math.PI / 2); x.textAlign = "center"; x.fillText(conZ ? "Profundidad [m]" : "Capa", 0, 0); x.restore();
+  x.textAlign = "left"; x.textBaseline = "top"; x.fillText(unidad, 4, 4);
+  x.strokeStyle = ink; x.strokeRect(L + 0.5, T + 0.5, W - L - R - 1, H - T - B - 1);
+  x.save(); x.beginPath(); x.rect(L, T, W - L - R, H - T - B); x.clip();
+  for (const s of series) {
+    x.strokeStyle = s.color; x.fillStyle = s.color; x.lineWidth = s.ancho; x.lineJoin = "round";
+    x.beginPath(); s.pts.forEach((q, i) => { if (i) x.lineTo(X(q.v), Y(q.z)); else x.moveTo(X(q.v), Y(q.z)); }); x.stroke();
+    for (const q of s.pts) { x.beginPath(); x.arc(X(q.v), Y(q.z), s.esRef ? 3 : 2.2, 0, 2 * Math.PI); x.fill(); }
+  }
+  x.fillStyle = ink;
+  for (const m of med) { x.beginPath(); x.arc(X(m.v), Y(m.z), 3.8, 0, 2 * Math.PI); x.fill(); }
+  x.restore();
+}
+function sensPerfIr(k) { if (!sens.perfT.length) return; sens.perfK = Math.max(0, Math.min(sens.perfT.length - 1, k)); sensDibujarPerfiles(); }
+
+/* --- ventana, pestañas y controles --- */
+function sensPestana(pane) {
+  document.querySelectorAll(".sens-tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.pane === pane)));
+  for (const id of ["sensMapas", "sensSeries", "sensPerfiles"]) $(id).hidden = id !== pane;
+  sensMsg("");
+  if (pane === "sensMapas") sensMapasCargar(); else if (pane === "sensSeries") sensSeries(); else sensPerfiles();
+}
+const sensPaneActivo = () => ["sensMapas", "sensSeries", "sensPerfiles"].find((id) => !$(id).hidden);
+function sensVer(si) {
+  const m = $("sensModal");
+  if (si && !(st.periodos && st.periodos.length)) return;
+  m.hidden = !si; $("sensBtn").setAttribute("aria-expanded", String(si));
+  if (!si) return;
+  $("panelX").click(); if (st.playing) togglePlay();
+  const ops = sensPeriodosOpc(), ult = String(st.periodos.length - 1);
+  for (const id of ["smA", "ssRef", "spRef"]) if (!$(id).options.length) sensOpciones($(id), ops, ult);
+  sensPestana(sensPaneActivo());
+}
+$("sensBtn").hidden = MODO !== "visor";
+$("sensBtn").onclick = () => sensVer($("sensModal").hidden);
+$("sensX").onclick = () => sensVer(false);
+$("sensModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) sensVer(false); });
+document.querySelectorAll(".sens-tab").forEach((b) => { b.onclick = () => sensPestana(b.dataset.pane); });
+$("smA").onchange = () => { sens.selId = null; sensMapasCargar(); };
+$("smB").onchange = () => sensMapasCargar();
+$("smVar").onchange = () => sensMapasTiempos();
+$("smSlider").oninput = (e) => sensMapaIr(+e.target.value);
+$("smPrev").onclick = () => sensMapaIr(sens.mapK - 1);
+$("smNext").onclick = () => sensMapaIr(sens.mapK + 1);
+$("smCvA").addEventListener("click", sensClickMapa);
+$("smCvB").addEventListener("click", sensClickMapa);
+$("ssRef").onchange = () => sensSeries();
+for (const id of ["ssEst", "ssVar", "ssCapa"]) $(id).onchange = () => sensDibujarSeries();
+$("ssCsv").onclick = () => sensExportarSeries();
+$("spRef").onchange = () => sensPerfiles();
+$("spVar").onchange = () => sensPerfTiempos();
+$("spEst").onchange = () => sensDibujarPerfiles();
+$("spSlider").oninput = (e) => sensPerfIr(+e.target.value);
+$("spPrev").onclick = () => sensPerfIr(sens.perfK - 1);
+$("spNext").onclick = () => sensPerfIr(sens.perfK + 1);
+document.addEventListener("keydown", (e) => {
+  if ($("sensModal").hidden) return;
+  if (e.key === "Escape") { sensVer(false); e.stopImmediatePropagation(); return; }
+  if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const d = e.key === "ArrowLeft" ? -1 : 1, pane = sensPaneActivo();
+  if (pane === "sensMapas") sensMapaIr(sens.mapK + d); else if (pane === "sensPerfiles") sensPerfIr(sens.perfK + d); else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+window.addEventListener("resize", () => { if ($("sensModal").hidden) return; sensDibujarSeries(); sensDibujarPerfiles(); });
 </script>
 
 </body></html>
