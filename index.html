@@ -333,6 +333,24 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .sens-val { font-family: var(--mono); font-size: 12.5px; min-height: 1.4em; }
 .sens-pane { display: grid; gap: 10px; }
 @media (max-width: 760px) { .sens-maps { grid-template-columns: 1fr; } .sens-time { grid-template-columns: auto auto minmax(0, 1fr); } .sens-time .tlabel { grid-column: 1 / -1; } .sens-ctrl select { min-width: 0; max-width: 100%; } .sens-ctrl label { flex: 1 1 45%; } }
+/* ---------- Clorofila satelital (Sentinel-2) ---------- */
+.sat-btn { color: var(--accent); border-color: var(--accent); }
+.sat-card { width: min(1100px, 100%); }
+.sat-ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; }
+.sat-ctrl label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.sat-ctrl label.sat-chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); padding-bottom: 6px; }
+.sat-ctrl select { min-width: 220px; }
+.sat-ctrl input[type=number] { width: 90px; }
+.sat-info { font-size: 13px; min-height: 1.4em; }
+.sat-info .aviso { color: #b45309; }
+.sat-mapa { display: flex; justify-content: center; }
+.sat-mapa canvas { display: block; max-width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: crosshair; image-rendering: pixelated; }
+.sat-esc { display: flex; justify-content: center; }
+.sat-esc canvas { display: block; width: min(420px, 100%); height: 44px; }
+.sat-val { font-family: var(--mono); font-size: 12.5px; min-height: 1.4em; text-align: center; }
+.sat-h { font-size: 13px; }
+.sat-serie { display: block; width: 100%; height: 170px; background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+@media (max-width: 760px) { .sat-ctrl select { min-width: 0; max-width: 100%; } }
 </style>
 
 
@@ -345,6 +363,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   <div class="top-ctrl">
     <label class="tc"><span>Período</span><select id="periodo"></select></label>
     <label class="tc"><span>Variable</span><select id="campo" data-s></select></label>
+    <button class="btn menu-btn sat-btn" id="satBtn" aria-haspopup="dialog" aria-expanded="false" title="Clorofila-a estimada con imágenes Sentinel-2">🛰 Satélite</button>
     <button class="btn menu-btn sens-btn" id="sensBtn" aria-haspopup="dialog" aria-expanded="false">≋ <span class="sens-largo">Análisis de s</span><span class="sens-corto">S</span>ensibilidad</button>
     <button class="btn menu-btn alerta-btn" id="alertaBtn" aria-haspopup="dialog">⚠ Alerta</button>
     <button class="btn menu-btn" id="menuBtn" aria-expanded="false" aria-controls="panel">☰ Configuración</button>
@@ -444,6 +463,27 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
       <p class="hint" id="alStMsg" hidden></p>
     </section>
     <p class="hint">Tocá un gráfico para llevar el mapa a ese instante.</p>
+  </div>
+</div>
+<div class="modal" id="satModal" hidden>
+  <div class="modal-card sat-card" role="dialog" aria-modal="true" aria-labelledby="satTit">
+    <div class="modal-head"><div><div class="modal-tit" id="satTit">Clorofila-a satelital (Sentinel-2)</div><div class="modal-sub" id="satSub">Estimada con el índice NDCI</div></div><button class="pop-x" id="satX" aria-label="Cerrar">×</button></div>
+    <div class="sat-ctrl">
+      <button class="btn icon" id="satPrev" title="Imagen anterior">‹</button>
+      <label>Fecha<select id="satFecha"></select></label>
+      <button class="btn icon" id="satNext" title="Imagen siguiente">›</button>
+      <label class="sat-chk"><input type="checkbox" id="satRgb" checked> Fondo en color real</label>
+      <label class="sat-chk"><input type="checkbox" id="satChl" checked> Clorofila</label>
+      <label>Máximo de la escala [µg/l]<input type="number" id="satMax" min="1" step="any" value="150"></label>
+    </div>
+    <div class="sat-info" id="satInfo"></div>
+    <div class="sat-mapa"><canvas id="satCv" aria-label="Mapa de clorofila-a estimada con Sentinel-2"></canvas></div>
+    <div class="sat-esc"><canvas id="satEsc" aria-label="Escala de colores de clorofila-a"></canvas></div>
+    <div class="sat-val" id="satVal"></div>
+    <div class="sat-h"><b>Serie de imágenes</b> <span class="hint">mediana del embalse (punto) y rango entre los percentiles 10 y 90 (barra). Tocá una fecha para verla.</span></div>
+    <canvas class="sat-serie" id="satSerie" aria-label="Clorofila-a satelital mediana por fecha"></canvas>
+    <p class="hint" id="satNota"></p>
+    <p class="msg" id="satMsg"></p>
   </div>
 </div>
 <div class="modal" id="sensModal" hidden>
@@ -3946,6 +3986,171 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault(); e.stopImmediatePropagation();
 }, true);
 window.addEventListener("resize", () => { if ($("sensModal").hidden) return; sensDibujarSeries(); sensDibujarPerfiles(); });
+/* ---------- Clorofila-a satelital (Sentinel-2, NDCI; Pagot et al., 2026) ---------- */
+const SAT_DIR = "satelite/";
+const satSt = { cat: null, k: -1, img: new Map(), chl: null, cargando: false };
+const satMsg = (t) => { $("satMsg").textContent = t || ""; };
+const satNum = (v, d = 1) => Number.isFinite(v) ? v.toLocaleString("es-AR", { maximumFractionDigits: d, minimumFractionDigits: 0 }) : "—";
+const satFechaTxt = (f) => { const [a, m, d] = f.split("-"); return `${d}/${m}/${a}`; };
+function satImg(nombre) {
+  if (!satSt.img.has(nombre)) satSt.img.set(nombre, new Promise((ok, mal) => {
+    const im = new Image(); im.onload = () => ok(im); im.onerror = () => mal(new Error(`No se pudo cargar ${nombre}`)); im.src = SAT_DIR + nombre;
+  }));
+  return satSt.img.get(nombre);
+}
+async function satCatalogo() {
+  if (satSt.cat) return satSt.cat;
+  const r = await fetch(SAT_DIR + "catalogo.json", { cache: "no-cache" });
+  if (!r.ok) throw new Error("Todavía no hay imágenes satelitales procesadas (falta satelite/catalogo.json).");
+  const c = await r.json();
+  if (!c.imagenes || !c.imagenes.length) throw new Error("El catálogo satelital no tiene imágenes.");
+  satSt.cat = c;
+  return c;
+}
+function satLlenarFechas() {
+  const c = satSt.cat, sel = $("satFecha");
+  sel.innerHTML = c.imagenes.map((im, i) => `<option value="${i}">${satFechaTxt(im.fecha)} · lago visible ${Math.round(im.cobertura * 100)} %</option>`).reverse().join("");
+}
+async function satIr(k) {
+  const c = satSt.cat; if (!c) return;
+  satSt.k = Math.max(0, Math.min(c.imagenes.length - 1, k));
+  $("satFecha").value = String(satSt.k);
+  const im = c.imagenes[satSt.k];
+  satMsg("Cargando imagen…");
+  try {
+    const pCh = satImg(im.chl), pRgb = im.rgb ? satImg(im.rgb).catch(() => null) : Promise.resolve(null);
+    const [ich, irgb] = await Promise.all([pCh, pRgb]);
+    if (satSt.k !== c.imagenes.indexOf(im)) return;
+    // los valores de clorofila vienen en el canal de gris del PNG (0 = sin dato, Cl-a = valor - 1)
+    const W = c.grilla.ancho, H = c.grilla.alto, oc = document.createElement("canvas");
+    oc.width = W; oc.height = H; const ox = oc.getContext("2d", { willReadFrequently: true });
+    ox.drawImage(ich, 0, 0, W, H);
+    const px = ox.getImageData(0, 0, W, H).data, v = new Uint8Array(W * H);
+    for (let i = 0; i < v.length; i++) v[i] = px[4 * i];
+    satSt.chl = { v, W, H, rgb: irgb, im };
+    satMsg("");
+  } catch (e) { satSt.chl = null; satMsg(e.message || String(e)); }
+  satDibujar(); satSerie();
+}
+function satDibujar() {
+  const d = satSt.chl, cv2 = $("satCv"), c = satSt.cat;
+  if (!d || !c) return;
+  const im = d.im, vmax = Math.max(1, parseFloat($("satMax").value) || 150), cm = cmapFn("ylgn");
+  // tamaño en pantalla: entra en la ventana sin scroll horizontal y sin pasar el 62 % del alto
+  const cont = cv2.parentElement.getBoundingClientRect(), esc = Math.max(0.3, Math.min((cont.width || 800) / d.W, (window.innerHeight * 0.62) / d.H));
+  const dpr = window.devicePixelRatio || 1, Wc = Math.round(d.W * esc), Hc = Math.round(d.H * esc);
+  cv2.style.width = Wc + "px"; cv2.style.height = Hc + "px"; cv2.width = Math.round(Wc * dpr); cv2.height = Math.round(Hc * dpr);
+  const x = cv2.getContext("2d");
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv2.width, cv2.height);
+  if ($("satRgb").checked && d.rgb) { x.imageSmoothingEnabled = true; x.drawImage(d.rgb, 0, 0, cv2.width, cv2.height); }
+  if ($("satChl").checked) {
+    const oc = document.createElement("canvas"); oc.width = d.W; oc.height = d.H;
+    const ox = oc.getContext("2d"), id = ox.createImageData(d.W, d.H), p = id.data;
+    for (let i = 0; i < d.v.length; i++) {
+      const val = d.v[i]; if (!val) continue;
+      const rgb = cm((val - 1) / vmax);
+      p[4 * i] = rgb[0]; p[4 * i + 1] = rgb[1]; p[4 * i + 2] = rgb[2]; p[4 * i + 3] = 255;
+    }
+    ox.putImageData(id, 0, 0);
+    x.imageSmoothingEnabled = false; x.drawImage(oc, 0, 0, cv2.width, cv2.height);
+  }
+  // escala de colores
+  const ec = $("satEsc"), r = ec.getBoundingClientRect(), ex = ec.getContext("2d");
+  ec.width = Math.round((r.width || 420) * dpr); ec.height = Math.round(44 * dpr); ex.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ew = (r.width || 420), L = 12, R = 12, bw = ew - L - R, cs = getComputedStyle(document.documentElement);
+  for (let i = 0; i < bw; i++) { const q = cm(i / bw); ex.fillStyle = `rgb(${q.map(Math.round).join(",")})`; ex.fillRect(L + i, 4, 1.5, 14); }
+  ex.strokeStyle = cs.getPropertyValue("--line").trim() || "#999"; ex.strokeRect(L + 0.5, 4.5, bw - 1, 13);
+  ex.fillStyle = cs.getPropertyValue("--muted").trim() || "#555"; ex.font = '12px "Calibri", "Carlito", Arial, sans-serif'; ex.textBaseline = "top";
+  const marcas = 5;
+  for (let i = 0; i <= marcas; i++) {
+    const xx = L + bw * i / marcas; ex.textAlign = i === 0 ? "left" : i === marcas ? "right" : "center";
+    ex.fillText(satNum(vmax * i / marcas, 0) + (i === marcas ? "+" : ""), xx, 22);
+  }
+  ex.textAlign = "center"; ex.fillText("µg/l", L + bw / 2, 32);
+  // información de la fecha
+  const fuera = im.fuera_calibracion || 0;
+  $("satInfo").innerHTML = `<b>${satFechaTxt(im.fecha)}</b> ${im.hora_utc ? im.hora_utc + " UTC" : ""} · ${im.satelite || "Sentinel-2"} · lago visible ${Math.round(im.cobertura * 100)} % · ` +
+    `Cl-a mediana <b>${satNum(im.mediana)}</b> µg/l (p10 ${satNum(im.p10)} – p90 ${satNum(im.p90)}, máx. ${satNum(im.max)})` +
+    (fuera > 0.1 ? ` · <span class="aviso">${Math.round(fuera * 100)} % de los píxeles fuera del rango calibrado</span>` : "");
+  $("satVal").textContent = "";
+}
+function satClick(e) {
+  const d = satSt.chl, c = satSt.cat; if (!d || !c) return;
+  const r = e.currentTarget.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * d.W), j = Math.floor((e.clientY - r.top) / r.height * d.H);
+  if (i < 0 || j < 0 || i >= d.W || j >= d.H) return;
+  const v = d.v[j * d.W + i], g = c.grilla, E = g.x0 + (i + 0.5) * g.dx, N = g.y1 - (j + 0.5) * g.dx;
+  const txt = !v ? "sin dato (fuera del lago, nube o sombra)" : v === 255 ? "Cl-a ≥ 254 µg/l" : `Cl-a ≈ ${v - 1} µg/l`;
+  $("satVal").textContent = `${txt}   ·   UTM 20 S  E ${Math.round(E)}  N ${Math.round(N)}`;
+}
+function satSerie() {
+  const c = satSt.cat, cv2 = $("satSerie"); if (!c) return;
+  const dpr = window.devicePixelRatio || 1, r = cv2.getBoundingClientRect(); if (!r.width) return;
+  cv2.width = Math.round(r.width * dpr); cv2.height = Math.round(r.height * dpr);
+  const x = cv2.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = r.width, H = r.height, L = 46, R = 12, T = 10, B = 24, cs = getComputedStyle(document.documentElement), col = (n) => cs.getPropertyValue(n).trim();
+  x.clearRect(0, 0, W, H);
+  const ims = c.imagenes, ts = ims.map((im) => Date.parse(im.fecha + "T12:00:00Z"));
+  const t0 = Math.min(...ts) - 864e5, t1 = Math.max(...ts) + 864e5;
+  const ymax = Math.max(10, ...ims.map((im) => im.p90 || 0)) * 1.08;
+  const X = (t) => L + (t - t0) / (t1 - t0 || 1) * (W - L - R), Y = (v) => T + (1 - v / ymax) * (H - T - B);
+  x.font = '11px "Calibri", "Carlito", Arial, sans-serif'; x.fillStyle = col("--muted"); x.strokeStyle = col("--line"); x.lineWidth = 1;
+  const paso = Math.pow(10, Math.floor(Math.log10(ymax / 4))) * ([1, 2, 5, 10].find((m) => ymax / (Math.pow(10, Math.floor(Math.log10(ymax / 4))) * m) <= 5) || 10);
+  x.textAlign = "right"; x.textBaseline = "middle";
+  for (let v = 0; v <= ymax; v += paso) { const yy = Math.round(Y(v)) + 0.5; x.beginPath(); x.moveTo(L, yy); x.lineTo(W - R, yy); x.stroke(); x.fillText(satNum(v, 0), L - 5, yy); }
+  x.save(); x.translate(11, T + (H - T - B) / 2); x.rotate(-Math.PI / 2); x.textAlign = "center"; x.fillText("Cl-a [µg/l]", 0, 0); x.restore();
+  // fechas del eje x: hasta ~8 etiquetas
+  x.textAlign = "center"; x.textBaseline = "top";
+  const cada = Math.max(1, Math.ceil(ims.length / 8));
+  ims.forEach((im, i) => { if (i % cada === 0 || i === ims.length - 1) x.fillText(satFechaTxt(im.fecha).slice(0, 5), X(ts[i]), H - B + 5); });
+  const verde = "rgb(35,132,67)";
+  ims.forEach((im, i) => {
+    const xx = X(ts[i]), sel = i === satSt.k;
+    if (Number.isFinite(im.p10) && Number.isFinite(im.p90)) { x.strokeStyle = sel ? col("--ink") : "rgba(35,132,67,.45)"; x.lineWidth = sel ? 3 : 2.2; x.beginPath(); x.moveTo(xx, Y(im.p10)); x.lineTo(xx, Y(im.p90)); x.stroke(); }
+    x.fillStyle = sel ? col("--ink") : verde; x.beginPath(); x.arc(xx, Y(im.mediana || 0), sel ? 4.5 : 3.2, 0, 2 * Math.PI); x.fill();
+  });
+  satSt.serieX = ts.map(X);
+}
+function satSerieClick(e) {
+  if (!satSt.serieX) return;
+  const r = e.currentTarget.getBoundingClientRect(), xx = e.clientX - r.left;
+  let best = 0; satSt.serieX.forEach((v, i) => { if (Math.abs(v - xx) < Math.abs(satSt.serieX[best] - xx)) best = i; });
+  satIr(best);
+}
+async function satVer(si) {
+  const m = $("satModal");
+  m.hidden = !si; $("satBtn").setAttribute("aria-expanded", String(si));
+  if (!si) return;
+  if ($("panelX")) $("panelX").click();
+  if (st.playing) togglePlay();
+  try {
+    const c = await satCatalogo();
+    const md = c.modelo || {};
+    $("satSub").textContent = `${c.imagenes.length} imágenes · ${c.fuente_imagenes || "Sentinel-2 L2A"} · actualizado ${c.actualizado || "—"}`;
+    $("satNota").textContent = `Cl-a = ${md.A} + ${md.B}·X + ${md.C}·X², con X = NDCI × 1000 y NDCI = (B5 − B4)/(B5 + B4) ` +
+      `(${md.fuente || "Pagot et al., 2026"}; R² = ${md.r2}, n = ${md.n}, calibrado entre ${(md.rango_calibracion_ugL || []).join(" y ")} µg/l). ` +
+      `Por la forma de la curva, el valor mínimo que puede dar es ≈ ${satNum(md.A - md.B * md.B / (4 * md.C), 1)} µg/l. ` +
+      `Se muestran solo los píxeles del lago sin nubes, sombras ni cirros (clasificación SCL de Sentinel-2); resolución 20 m.`;
+    if (satSt.k < 0 || !$("satFecha").options.length) { satLlenarFechas(); await satIr(c.imagenes.length - 1); }
+    else { satDibujar(); satSerie(); }
+  } catch (e) { satMsg(e.message || String(e)); $("satInfo").textContent = ""; }
+}
+$("satBtn").hidden = MODO !== "visor";
+$("satBtn").onclick = () => satVer($("satModal").hidden);
+$("satX").onclick = () => satVer(false);
+$("satModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) satVer(false); });
+$("satFecha").onchange = () => satIr(+$("satFecha").value);
+$("satPrev").onclick = () => satIr(satSt.k - 1);
+$("satNext").onclick = () => satIr(satSt.k + 1);
+for (const id of ["satRgb", "satChl", "satMax"]) $(id).addEventListener("input", () => satDibujar());
+$("satCv").addEventListener("click", satClick);
+$("satSerie").addEventListener("click", satSerieClick);
+document.addEventListener("keydown", (e) => {
+  if ($("satModal").hidden) return;
+  if (e.key === "Escape") { satVer(false); e.stopImmediatePropagation(); return; }
+  if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  satIr(satSt.k + (e.key === "ArrowLeft" ? -1 : 1)); e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+window.addEventListener("resize", () => { if (!$("satModal").hidden) { satDibujar(); satSerie(); } });
 </script>
 
 </body></html>
