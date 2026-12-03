@@ -4048,7 +4048,7 @@ function satDibujar() {
     const ox = oc.getContext("2d"), id = ox.createImageData(d.W, d.H), p = id.data;
     for (let i = 0; i < d.v.length; i++) {
       const val = d.v[i]; if (!val) continue;
-      const rgb = cm((val - 1) / vmax);
+      const rgb = val === 255 ? [150, 150, 150] : cm((val - 1) / vmax);   // gris: fuera del rango calibrado
       p[4 * i] = rgb[0]; p[4 * i + 1] = rgb[1]; p[4 * i + 2] = rgb[2]; p[4 * i + 3] = 255;
     }
     ox.putImageData(id, 0, 0);
@@ -4066,7 +4066,7 @@ function satDibujar() {
     const xx = L + bw * i / marcas; ex.textAlign = i === 0 ? "left" : i === marcas ? "right" : "center";
     ex.fillText(satNum(vmax * i / marcas, 0) + (i === marcas ? "+" : ""), xx, 22);
   }
-  ex.textAlign = "center"; ex.fillText("µg/l", L + bw / 2, 32);
+  ex.textAlign = "center"; ex.fillText("µg/l   (gris: fuera del rango calibrado)", L + bw / 2, 32);
   // información de la fecha
   const fuera = im.fuera_calibracion || 0;
   $("satInfo").innerHTML = `<b>${satFechaTxt(im.fecha)}</b> ${im.hora_utc ? im.hora_utc + " UTC" : ""} · ${im.satelite || "Sentinel-2"} · lago visible ${Math.round(im.cobertura * 100)} % · ` +
@@ -4079,7 +4079,7 @@ function satClick(e) {
   const r = e.currentTarget.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * d.W), j = Math.floor((e.clientY - r.top) / r.height * d.H);
   if (i < 0 || j < 0 || i >= d.W || j >= d.H) return;
   const v = d.v[j * d.W + i], g = c.grilla, E = g.x0 + (i + 0.5) * g.dx, N = g.y1 - (j + 0.5) * g.dx;
-  const txt = !v ? "sin dato (fuera del lago, nube o sombra)" : v === 255 ? "Cl-a ≥ 254 µg/l" : `Cl-a ≈ ${v - 1} µg/l`;
+  const txt = !v ? "sin dato (fuera del lago, orilla, nube o sombra)" : v === 255 ? "NDCI fuera del rango calibrado (no se estima)" : `Cl-a ≈ ${v - 1} µg/l`;
   $("satVal").textContent = `${txt}   ·   UTM 20 S  E ${Math.round(E)}  N ${Math.round(N)}`;
 }
 function satSerie() {
@@ -4106,7 +4106,7 @@ function satSerie() {
   ims.forEach((im, i) => {
     const xx = X(ts[i]), sel = i === satSt.k;
     if (Number.isFinite(im.p10) && Number.isFinite(im.p90)) { x.strokeStyle = sel ? col("--ink") : "rgba(35,132,67,.45)"; x.lineWidth = sel ? 3 : 2.2; x.beginPath(); x.moveTo(xx, Y(im.p10)); x.lineTo(xx, Y(im.p90)); x.stroke(); }
-    x.fillStyle = sel ? col("--ink") : verde; x.beginPath(); x.arc(xx, Y(im.mediana || 0), sel ? 4.5 : 3.2, 0, 2 * Math.PI); x.fill();
+    if (Number.isFinite(im.mediana)) { x.fillStyle = sel ? col("--ink") : verde; x.beginPath(); x.arc(xx, Y(im.mediana), sel ? 4.5 : 3.2, 0, 2 * Math.PI); x.fill(); }
   });
   satSt.serieX = ts.map(X);
 }
@@ -4126,10 +4126,13 @@ async function satVer(si) {
     const c = await satCatalogo();
     const md = c.modelo || {};
     $("satSub").textContent = `${c.imagenes.length} imágenes · ${c.fuente_imagenes || "Sentinel-2 L2A"} · actualizado ${c.actualizado || "—"}`;
-    $("satNota").textContent = `Cl-a = ${md.A} + ${md.B}·X + ${md.C}·X², con X = NDCI × 1000 y NDCI = (B5 − B4)/(B5 + B4) ` +
+    const esc = md.escala_ndci ?? 1000, rx = md.rango_X || md.rango_ndci_x1000 || [];
+    $("satNota").textContent = `Cl-a = ${md.A} + ${md.B}·X + ${md.C}·X², con X = ${satNum(esc, 0)} × NDCI y NDCI = (B5 − B4)/(B5 + B4) ` +
       `(${md.fuente || "Pagot et al., 2026"}; R² = ${md.r2}, n = ${md.n}, calibrado entre ${(md.rango_calibracion_ugL || []).join(" y ")} µg/l). ` +
+      (md.interpretacion ? `Escala de X: ${md.interpretacion}. ` : "") +
+      `Solo se estima donde X está dentro del rango de los datos de calibración (${rx.join(" a ")}); fuera de ese rango el píxel se pinta gris. ` +
       `Por la forma de la curva, el valor mínimo que puede dar es ≈ ${satNum(md.A - md.B * md.B / (4 * md.C), 1)} µg/l. ` +
-      `Se muestran solo los píxeles del lago sin nubes, sombras ni cirros (clasificación SCL de Sentinel-2); resolución 20 m.`;
+      `Se muestran los píxeles del lago sin nubes, sombras ni cirros (clasificación SCL de Sentinel-2) y sin la franja de orilla; resolución 20 m.`;
     if (satSt.k < 0 || !$("satFecha").options.length) { satLlenarFechas(); await satIr(c.imagenes.length - 1); }
     else { satDibujar(); satSerie(); }
   } catch (e) { satMsg(e.message || String(e)); $("satInfo").textContent = ""; }
