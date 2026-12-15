@@ -3747,14 +3747,16 @@ const sensPeriodosOpc = () => st.periodos.map((p, i) => ({ value: i, text: p.nom
 function sensVarsMapa(F) {
   const out = []; if (F.vel) out.push({ value: "mag", text: "Velocidad superficial (módulo)" });
   for (const d of F.escs) if (!esLimVar(d)) out.push({ value: "n:" + normTxt(d.variable), text: d.variable });
+  if (F.escs.some(esLimVar)) out.push({ value: "lim", text: "Factores limitantes" });
   return out;
 }
 function sensCampoEn(F, key) {
   if (key === "mag") return F.vel ? "mag" : null;
+  if (key === "lim") return F.escs.some(esLimVar) ? "lim" : null;
   const j = F.escs.findIndex((d) => "n:" + normTxt(d.variable) === key);
   return j < 0 ? null : "esc:" + j;
 }
-const sensDsDe = (F, campo) => campo === "mag" ? F.vel : F.escs[+campo.slice(4)];
+const sensDsDe = (F, campo) => campo === "mag" ? F.vel : campo === "lim" ? F.escs.find(esLimVar) : F.escs[+campo.slice(4)];
 function sensConDatos(F, fn) {
   // dibuja o calcula con los datos de otro período, sin perder el que está abierto
   const g = { vel: st.vel, escs: st.escs, autoCache: st.autoCache, manchas: st.manchas };
@@ -3788,7 +3790,7 @@ async function sensMapasCargar() {
     sens.mA = A; sens.mB = B;
     const vB = new Set(sensVarsMapa(B).map((o) => o.value));
     const nombreMain = normTxt(campoNombre($("campo").value)), vs = sensVarsMapa(A).filter((o) => vB.has(o.value));
-    const prevV = $("smVar").value || (vs.find((o) => o.value === "n:" + nombreMain || (o.value === "mag" && $("campo").value === "mag")) || {}).value;
+    const prevV = $("smVar").value || (vs.find((o) => o.value === "n:" + nombreMain || (o.value === "mag" && $("campo").value === "mag") || (o.value === "lim" && $("campo").value === "lim")) || {}).value;
     sensOpciones($("smVar"), vs, prevV);
     sensMapasTiempos();
   } catch (e) { if (tok === sens.tok) { sensMsg(e.message || String(e)); sensMapasVacios(""); } }
@@ -3860,7 +3862,18 @@ function sensBandas(vmin, vmax, log) {
 function sensValorSel(kA, kB, cA, cB) {
   const id = sens.selId, A = sens.mA, B = sens.mB;
   if (id == null || !A || !B) { $("smVal").textContent = ""; return; }
-  const g = gridDs(), vA = sensValorCelda(A, cA, kA, id), vB = sensValorCelda(B, cB, kB, id);
+  const g = gridDs();
+  if (cA === "lim") {
+    // factores limitantes: qué limita en la celda en cada período
+    const txt = (F, k) => sensConDatos(F, () => {
+      const d0 = limDs().find(Boolean), v0 = d0 ? escFrame(d0, matchIdx(d0, k))[id] : NaN;
+      if (!Number.isFinite(v0)) return "—";
+      const a = limActivos(id, k).map((f) => f.nombre); return a.length ? a.join(", ") : "ninguno";
+    });
+    $("smVal").textContent = `Celda m=${Math.floor(id / g.N) + 1} n=${(id % g.N) + 1}:  A = ${txt(A, kA)}  ·  B = ${txt(B, kB)}`;
+    return;
+  }
+  const vA = sensValorCelda(A, cA, kA, id), vB = sensValorCelda(B, cB, kB, id);
   const u = (cA === "mag" ? (A.vel.unidad || "m/s") : sensDsDe(A, cA).unidad) || "", d = cA === "mag" ? 3 : 2;
   const f = (v) => Number.isFinite(v) ? fmtVal(v, d) : "—";
   $("smVal").textContent = `Celda m=${Math.floor(id / g.N) + 1} n=${(id % g.N) + 1}:  A = ${f(vA)}  ·  B = ${f(vB)}  ·  A − B = ${f(vA - vB)} ${u}`;
