@@ -149,6 +149,12 @@ body { font-family: var(--ui); font-size: 14px; line-height: 1.4; }
 .row > label, .row > span.l { color: var(--muted); font-size: 13px; }
 .row.two { grid-template-columns: minmax(0,1fr) 80px 80px; }
 .hint { color: var(--muted); font-size: 12px; margin: 0; }
+.lim-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; padding: 2px 2px 0; }
+.lim-bar[hidden] { display: none; }
+.lim-bar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.lim-bar i { width: 14px; height: 14px; border-radius: 3px; opacity: .6; display: inline-block; border: 1px solid var(--line); }
+.lim-bar .lim-tit { font-weight: 600; }
+.lim-bar .hint { flex-basis: 100%; }
 .hint code { font-family: var(--mono); font-size: 11.5px; }
 
 input[type=number], input[type=text], select {
@@ -428,6 +434,14 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
       </div>
       <p class="map-hint" id="manchaHint" hidden></p>
       <div class="readout" id="readout" hidden></div>
+    </div>
+    <div class="lim-bar" id="limBar" hidden>
+      <span class="lim-tit">Limita:</span>
+      <label><input type="checkbox" id="limN" checked data-s><i style="background:#378add"></i>Nitrógeno</label>
+      <label><input type="checkbox" id="limP" checked data-s><i style="background:#d85a30"></i>Fósforo</label>
+      <label><input type="checkbox" id="limSi" checked data-s><i style="background:#1d9e75"></i>Sílice</label>
+      <label><input type="checkbox" id="limG" checked data-s><i style="background:#7f77dd"></i>Crecimiento máximo</label>
+      <p class="hint">Factores que limitan el crecimiento de las algas (BLOOM), capa superficial, en cada instante. Donde los colores se superponen limita más de uno a la vez.</p>
     </div>
     <div class="timeline">
       <button class="btn icon" id="prev" title="Cuadro anterior">‹</button>
@@ -858,6 +872,67 @@ const velFrame = (k) => { const NM = st.vel.NM, o = k * 2 * NM; return { u: st.v
 const escFrame = (ds, k) => ds.data.subarray(k * ds.NM, (k + 1) * ds.NM);
 const gridDs = () => st.vel || st.escs[0] || null;
 const escDe = (campo) => (typeof campo === "string" && campo.startsWith("esc:")) ? (st.escs[+campo.slice(4)] || null) : null;
+/* ---------- Factores limitantes (BLOOM): un solo mapa con transparencias ---------- */
+// orden de dibujo: el más frecuente abajo (crecimiento máximo) y los más raros arriba
+const LIM = [
+  { k: "G", re: /crecimiento/, nombre: "Crecimiento máximo", corto: "Crec. máximo", col: "#7f77dd" },
+  { k: "Si", re: /silice/, nombre: "Sílice", corto: "Sílice", col: "#1d9e75" },
+  { k: "P", re: /fosforo/, nombre: "Fósforo", corto: "Fósforo", col: "#d85a30" },
+  { k: "N", re: /nitrogeno/, nombre: "Nitrógeno", corto: "Nitrógeno", col: "#378add" },
+];
+const LIM_ALFA = 0.6;
+const limNorm = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const esLimVar = (e) => !!e && /^limitacion por /.test(limNorm(e.variable));
+function limDs() { return LIM.map((f) => st.escs.find((e) => esLimVar(e) && f.re.test(limNorm(e.variable))) || null); }
+function limOn() { return LIM.map((f) => { const el = $("lim" + f.k); return !el || el.checked; }); }
+function limActivos(id, k) {
+  const ds = limDs(), on = limOn();
+  return LIM.filter((f, j) => on[j] && ds[j] && escFrame(ds[j], matchIdx(ds[j], k))[id] > 0.5);
+}
+let limCv = null;
+function drawLim(G, k) {
+  // cada factor se pinta opaco en un lienzo aparte (sin costuras) y se apoya con transparencia
+  const ds = limDs(), on = limOn();
+  if (!limCv) limCv = document.createElement("canvas");
+  if (limCv.width !== cv.width || limCv.height !== cv.height) { limCv.width = cv.width; limCv.height = cv.height; }
+  const c = limCv.getContext("2d");
+  LIM.forEach((f, j) => {
+    if (!ds[j] || !on[j]) return;
+    const v = escFrame(ds[j], matchIdx(ds[j], k));
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, limCv.width, limCv.height);
+    c.beginPath(); let n = 0;
+    for (const id of G.cells) if (v[id] > 0.5) { quad(c, G, id); n++; }
+    if (!n) return;
+    c.lineJoin = "round"; c.fillStyle = f.col; c.fill(); c.strokeStyle = f.col; c.lineWidth = 0.8; c.stroke();
+    ctx.save(); ctx.globalAlpha = LIM_ALFA; ctx.drawImage(limCv, 0, 0); ctx.restore();
+  });
+}
+function drawLimLegend(o, map) {
+  const f = o.f, ds = limDs(), on = limOn();
+  const items = LIM.filter((x, j) => ds[j] && on[j]).reverse();
+  const sw = f * 0.9, gap = f * 0.45;
+  const muestra = (x, y, col) => {
+    ctx.fillStyle = o.colAgua; ctx.fillRect(x, y, sw, sw);
+    ctx.globalAlpha = LIM_ALFA; ctx.fillStyle = col; ctx.fillRect(x, y, sw, sw); ctx.globalAlpha = 1;
+    ctx.strokeStyle = o.colTexto; ctx.lineWidth = 1; ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(sw) - 1, Math.round(sw) - 1);
+  };
+  ctx.fillStyle = o.colTexto; ctx.textAlign = "left";
+  if (o.cbPos === "derecha") {
+    const x = map.x + map.w + f * 1.1; let y = map.y + map.h * 0.06;
+    ctx.font = font(o, 0.8); ctx.textBaseline = "top"; ctx.fillText("Limita:", x, y); y += f * 1.4;
+    ctx.font = font(o, 0.75); ctx.textBaseline = "middle";
+    for (const it of items) { muestra(x, y, it.col); ctx.fillStyle = o.colTexto; ctx.fillText(it.corto, x + sw + gap, y + sw / 2); y += sw + gap; }
+  } else if (o.cbPos === "abajo") {
+    ctx.font = font(o, 0.75);
+    const y = map.y + map.h + (o.ejes ? f * 3.0 : 0) + f * 0.9;
+    const anchos = items.map((it) => sw + gap + ctx.measureText(it.corto).width);
+    ctx.font = font(o, 0.8); const wt = ctx.measureText("Limita:").width + f;
+    let x = map.x + (map.w - (wt + anchos.reduce((a, b) => a + b + f, 0) - f)) / 2;
+    ctx.textBaseline = "middle"; ctx.fillStyle = o.colTexto; ctx.fillText("Limita:", x, y + sw / 2); x += wt;
+    ctx.font = font(o, 0.75);
+    items.forEach((it, i) => { muestra(x, y, it.col); ctx.fillStyle = o.colTexto; ctx.fillText(it.corto, x + sw + gap, y + sw / 2); x += anchos[i] + f; });
+  }
+}
 
 /* ---------- Tiempo ---------- */
 function baseDs() {
@@ -925,7 +1000,7 @@ function bandasDesde() {
   $("bandaPaso").disabled = false;
   const campo = $("campo").value;
   let vmin, vmax;
-  if ($("autoEsc").checked && gridDs() && campo !== "ninguno") { const r = autoRange(campo); vmin = r.vmin; vmax = r.vmax; }
+  if ($("autoEsc").checked && gridDs() && campo !== "ninguno" && campo !== "lim") { const r = autoRange(campo); vmin = r.vmin; vmax = r.vmax; }
   else { vmin = parseFloat($("vmin").value); vmax = parseFloat($("vmax").value); }
   if (!(vmax > vmin)) { info.textContent = ""; return 10; }
   const coma = (v) => $("coma").checked ? String(v).replace(".", ",") : String(v);
@@ -973,6 +1048,7 @@ function opts() {
   };
 }
 function campoNombre(campo) {
+  if (campo === "lim") return "Factores limitantes";
   if (campo === "mag") return "Velocidad superficial";
   if (campo === "u") return "Componente Este de la velocidad";
   if (campo === "v") return "Componente Norte de la velocidad";
@@ -980,6 +1056,7 @@ function campoNombre(campo) {
   return "";
 }
 function campoUnidad(campo) {
+  if (campo === "lim") return "";
   if (escDe(campo)) return escDe(campo).unidad;
   return st.vel ? (st.vel.unidad || "m/s") : "m/s";
 }
@@ -987,6 +1064,7 @@ function campoUnidad(campo) {
 /* ---------- Valores del campo ---------- */
 let magBuf = null;
 function fieldValues(campo, k) {
+  if (campo === "lim") return null;
   const e = escDe(campo); if (e) return escFrame(e, matchIdx(e, k));
   if (!st.vel || campo === "ninguno") return null;
   const { u, v } = velFrame(matchIdx(st.vel, k));
@@ -997,6 +1075,7 @@ function fieldValues(campo, k) {
   return magBuf;
 }
 function autoRange(campo) {
+  if (campo === "lim") return { vmin: 0, vmax: 1, pos: 0.01 };
   const key = `${campo}|${st.gridId}`;
   if (st.autoCache[key]) return st.autoCache[key];
   const esc = escDe(campo), ds = esc || st.vel;
@@ -1392,6 +1471,7 @@ function render(k = st.k, fast = false, f = 0) {
   const vals = fieldValues(o.campo, k);
   let sc = null;
   if (vals) { sc = scaleFor(o); drawCells(G, vals, sc, o); } else drawWater(G, o);
+  if (o.campo === "lim") drawLim(G, k);
   if (o.malla) drawMesh(G, o);
   if (vals && o.isoOn) drawIso(G, vals, sc, o);
   if (o.vecOn && st.vel && !fast) drawVectors(o, k, map);
@@ -1403,6 +1483,7 @@ function render(k = st.k, fast = false, f = 0) {
   ctx.strokeStyle = o.colTexto; ctx.lineWidth = 1; ctx.strokeRect(map.x + 0.5, map.y + 0.5, map.w - 1, map.h - 1);
   if (o.ejes) drawAxes(o, map, g);
   if (sc && o.cbPos !== "ninguna") drawColorbar(o, map, sc, o.campo);
+  if (o.campo === "lim" && o.cbPos !== "ninguna") drawLimLegend(o, map);
   if (o.titulo.trim()) {
     const base = baseDs();
     const t = o.titulo.replaceAll("{fecha}", fmtFechaF(base, Math.min(k, base.nt - 1), f, o.fmtFecha)).replaceAll("{campo}", campoNombre(o.campo));
@@ -1424,6 +1505,7 @@ function updateTimeUI() {
   $("slider").max = String(n - 1); $("slider").value = String(st.k);
   $("tlabel").innerHTML = b ? `${fmtFechaF(b, st.k, st.f || 0, "ymdhm")} <small>· ${st.k + 1}/${n}</small>` : "—";
 }
+for (const k of ["limN", "limP", "limSi", "limG"]) $(k).addEventListener("change", () => { schedule(); persist(); });
 function setFrame(k) {
   st.pT = null; st.f = 0; // la barra del mapa manda: el perfil vuelve a seguirla
   const n = nFrames(); st.k = ((k % n) + n) % n;
@@ -1432,7 +1514,8 @@ function setFrame(k) {
 function fillCampo() {
   const sel = $("campo"), prev = sel.value, opts = [];
   if (st.vel) opts.push(["mag", "Módulo de velocidad"]);
-  st.escs.forEach((e, i) => opts.push([`esc:${i}`, e.variable + (e.unidad ? ` [${e.unidad}]` : "")]));
+  st.escs.forEach((e, i) => { if (!esLimVar(e)) opts.push([`esc:${i}`, e.variable + (e.unidad ? ` [${e.unidad}]` : "")]); });
+  if (limDs().some(Boolean)) opts.push(["lim", "Factores limitantes"]);
   opts.push(["ninguno", "Sin fondo (solo agua)"]);
   sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t.replace(/</g, "&lt;")}</option>`).join("");
   if (opts.some(([v]) => v === prev)) sel.value = prev;
@@ -1447,7 +1530,8 @@ function updateChips() {
   const chips = [];
   if (st.demo) chips.push(`<span class="chip demo">Datos de ejemplo (sintéticos)</span>`);
   if (st.vel) chips.push(`<span class="chip on">velocidad · ${st.vel.nt} cuadros</span>`);
-  for (const e of st.escs) chips.push(`<span class="chip on">${e.variable.replace(/</g, "&lt;")} · ${e.nt} cuadros</span>`);
+  for (const e of st.escs) if (!esLimVar(e)) chips.push(`<span class="chip on">${e.variable.replace(/</g, "&lt;")} · ${e.nt} cuadros</span>`);
+  { const l = limDs().find(Boolean); if (l) chips.push(`<span class="chip on">factores limitantes · ${l.nt} cuadros</span>`); }
   if (st.perf.length) chips.push(`<span class="chip on">perfiles · ${st.est.length} estaciones</span>`);
   if (st.meds.length) chips.push(`<span class="chip ${st.medsDemo ? "demo" : "on"}">${st.meds.length} mediciones${st.medsDemo ? " de ejemplo" : ""}</span>`);
   if (!gridDs()) chips.push(`<span class="chip">sin datos</span>`);
@@ -1480,8 +1564,9 @@ function paletaSugerida(c) {
 }
 function onCampoChanged(user) {
   const c = $("campo").value;
-  $("rowAgua").hidden = c !== "ninguno";
-  document.querySelectorAll("[data-escala]").forEach((el) => { el.hidden = c === "ninguno"; });
+  $("rowAgua").hidden = c !== "ninguno" && c !== "lim";
+  document.querySelectorAll("[data-escala]").forEach((el) => { el.hidden = c === "ninguno" || c === "lim"; });
+  $("limBar").hidden = c !== "lim";
   // por defecto, vectores solo con el campo de velocidad (el usuario puede activarlos después)
   $("vecOn").checked = c === "mag" && !($("lcOn") && $("lcOn").checked);
   if (user) {
@@ -1736,14 +1821,24 @@ function actualizarPopup() {
   if (id == null || !st.G || !gridDs()) { pop.hidden = true; return; }
   let campo = $("campo").value;
   if (campo === "ninguno") campo = st.vel ? "mag" : (st.escs.length ? "esc:0" : null);
-  const vals = campo ? fieldValues(campo, st.k) : null;
-  const v = vals ? vals[id] : NaN;
-  if (!Number.isFinite(v)) { pop.hidden = true; return; }
-  const dec = (campo === "mag" || campo === "u" || campo === "v") ? 3 : 2;
-  let txt = v.toFixed(dec); if ($("coma").checked) txt = txt.replace(".", ",");
+  let txt, uni;
+  if (campo === "lim") {
+    const d0 = limDs().find(Boolean), v0 = d0 ? escFrame(d0, matchIdx(d0, st.k))[id] : NaN;
+    if (!Number.isFinite(v0)) { pop.hidden = true; return; }
+    const act = limActivos(id, st.k).map((f) => f.nombre);
+    txt = act.length ? act.join(", ") : "ninguno de estos factores"; uni = "";
+    $("popVar").textContent = "Limita";
+  } else {
+    const vals = campo ? fieldValues(campo, st.k) : null;
+    const v = vals ? vals[id] : NaN;
+    if (!Number.isFinite(v)) { pop.hidden = true; return; }
+    const dec = (campo === "mag" || campo === "u" || campo === "v") ? 3 : 2;
+    txt = v.toFixed(dec); if ($("coma").checked) txt = txt.replace(".", ",");
+    uni = campoUnidad(campo);
+    $("popVar").textContent = campoNombre(campo);
+  }
   st.popInfo = { campo, txt };
-  const uni = campoUnidad(campo);
-  $("popVar").textContent = campoNombre(campo);
+  $("popVer").hidden = campo === "lim";
   $("popVal").textContent = uni ? `${txt} ${uni}` : txt;
   const b = baseDs(), g = gridDs();
   $("popMeta").textContent = `${b ? fmtFecha(b, Math.min(st.k, b.nt - 1), $("fmtFecha").value) : ""} · celda m=${Math.floor(id / g.N) + 1} n=${(id % g.N) + 1}`;
@@ -1930,7 +2025,8 @@ function readout(px, py) {
     const { u, v } = velFrame(matchIdx(st.vel, st.k));
     if (Number.isFinite(u[id])) parts.push(`|v| ${Math.hypot(u[id], v[id]).toFixed(3)} m/s  u ${u[id].toFixed(3)}  v ${v[id].toFixed(3)}`);
   }
-  for (const e of st.escs) { const c = escFrame(e, matchIdx(e, st.k))[id]; if (Number.isFinite(c)) parts.push(`${e.variable} ${c.toFixed(2)} ${e.unidad}`); }
+  for (const e of st.escs) { if (esLimVar(e)) continue; const c = escFrame(e, matchIdx(e, st.k))[id]; if (Number.isFinite(c)) parts.push(`${e.variable} ${c.toFixed(2)} ${e.unidad}`); }
+  if (limDs().some(Boolean)) { const act = limActivos(id, st.k).map((f) => f.nombre); parts.push(`limita: ${act.length ? act.join(", ") : "—"}`); }
   el.textContent = parts.join("  ·  ");
 }
 
@@ -3650,7 +3746,7 @@ const sensPeriodosOpc = () => st.periodos.map((p, i) => ({ value: i, text: p.nom
 /* --- Mapas de a pares --- */
 function sensVarsMapa(F) {
   const out = []; if (F.vel) out.push({ value: "mag", text: "Velocidad superficial (módulo)" });
-  for (const d of F.escs) out.push({ value: "n:" + normTxt(d.variable), text: d.variable });
+  for (const d of F.escs) if (!esLimVar(d)) out.push({ value: "n:" + normTxt(d.variable), text: d.variable });
   return out;
 }
 function sensCampoEn(F, key) {
