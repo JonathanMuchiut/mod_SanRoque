@@ -2936,7 +2936,7 @@ async function abrirPeriodo(i) {
   const p = st.periodos[i]; if (!p) return;
   const msg = $("perMsg"); msg.textContent = "Cargando…";
   try {
-    const r = await fetch(p.archivo); if (!r.ok) throw new Error(`no se pudo descargar (${r.status}).`);
+    const r = await fetch(p.archivo, { cache: "no-cache" }); if (!r.ok) throw new Error(`no se pudo descargar (${r.status}).`);
     const meta = cargarPeriodo(await descomprimir(await r.arrayBuffer()));
     msg.textContent = "";
     $("perInfo").textContent = [meta.desde && meta.hasta ? `${fmtMs(parseTime(meta.desde))} → ${fmtMs(parseTime(meta.hasta))}` : "",
@@ -3711,7 +3711,7 @@ async function sensLeer(i, completo) {
   const p = st.periodos[i];
   if (completo && sens.full.has(p.id)) return sens.full.get(p.id);
   if (!completo && sens.light.has(p.id)) return sens.light.get(p.id);
-  const r = await fetch(p.archivo); if (!r.ok) throw new Error(`${p.nombre}: no se pudo descargar (${r.status}).`);
+  const r = await fetch(p.archivo, { cache: "no-cache" }); if (!r.ok) throw new Error(`${p.nombre}: no se pudo descargar (${r.status}).`);
   const buf = await descomprimir(await r.arrayBuffer()), u8 = new Uint8Array(buf);
   if (buf.byteLength < 8 || String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== "D3DP") throw new Error(`${p.nombre}: el archivo del período no es válido.`);
   const L = new DataView(buf).getUint32(4, true);
