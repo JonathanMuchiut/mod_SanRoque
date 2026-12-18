@@ -5,7 +5,7 @@
     "archivo": "periodos/periodo_2026-11-30_bordes.d3dp",
     "desde": "2026-11-30 00:00:00",
     "hasta": "2026-12-07 00:00:00",
-    "version": "20261216185332"
+    "version": "20261218125541"
   },
   {
     "id": "2026-12-01_bordes",
@@ -13,7 +13,7 @@
     "archivo": "periodos/periodo_2026-12-01_bordes.d3dp",
     "desde": "2026-12-01 00:00:00",
     "hasta": "2026-12-08 00:00:00",
-    "version": "20261216191917"
+    "version": "20261218132714"
   },
   {
     "id": "2026-12-02_bordes",
@@ -21,7 +21,7 @@
     "archivo": "periodos/periodo_2026-12-02_bordes.d3dp",
     "desde": "2026-12-02 00:00:00",
     "hasta": "2026-12-09 00:00:00",
-    "version": "20261216194423"
+    "version": "20261218135807"
   },
   {
     "id": "2026-12-05_bordes",
@@ -29,7 +29,7 @@
     "archivo": "periodos/periodo_2026-12-05_bordes.d3dp",
     "desde": "2026-12-05 00:00:00",
     "hasta": "2026-12-14 00:00:00",
-    "version": "20261216201836"
+    "version": "20261218144029"
   },
   {
     "id": "2026-12-08_bordes",
@@ -37,7 +37,7 @@
     "archivo": "periodos/periodo_2026-12-08_bordes.d3dp",
     "desde": "2026-12-08 00:00:00",
     "hasta": "2026-12-15 00:00:00",
-    "version": "20261216204502"
+    "version": "20261218151320"
   },
   {
     "id": "2026-12-09_bordes",
@@ -45,7 +45,7 @@
     "archivo": "periodos/periodo_2026-12-09_bordes.d3dp",
     "desde": "2026-12-09 00:00:00",
     "hasta": "2026-12-16 00:00:00",
-    "version": "20261216211050"
+    "version": "20261218154531"
   },
   {
     "id": "2026-12-12_bordes",
@@ -53,7 +53,7 @@
     "archivo": "periodos/periodo_2026-12-12_bordes.d3dp",
     "desde": "2026-12-12 00:00:00",
     "hasta": "2026-12-19 00:00:00",
-    "version": "20261216213556"
+    "version": "20261218161622"
   },
   {
     "id": "2026-12-13_bordes",
@@ -61,7 +61,7 @@
     "archivo": "periodos/periodo_2026-12-13_bordes.d3dp",
     "desde": "2026-12-13 00:00:00",
     "hasta": "2026-12-20 00:00:00",
-    "version": "20261216220122"
+    "version": "20261218164755"
   },
   {
     "id": "2026-12-14_bordes",
@@ -69,7 +69,7 @@
     "archivo": "periodos/periodo_2026-12-14_bordes.d3dp",
     "desde": "2026-12-14 00:00:00",
     "hasta": "2026-12-21 00:00:00",
-    "version": "20261216222727"
+    "version": "20261218172046"
   },
   {
     "id": "2026-12-15",
@@ -77,6 +77,6 @@
     "archivo": "periodos/periodo_2026-12-15.d3dp",
     "desde": "2026-12-15 00:00:00",
     "hasta": "2026-12-22 00:00:00",
-    "version": "20261217120930"
+    "version": "20261218175336"
   }
 ]
