@@ -1553,9 +1553,9 @@ function onDataChanged(newGrid) {
   updateTimeUI(); schedule();
 }
 function paletaFija(c) {
-  // paletas por defecto del visor: velocidad → Jet, clorofila → Amarillo–verde
+  // paletas por defecto del visor: velocidad → Jet, clorofila → Jet (desde el 21/12/2026; antes Amarillo–verde, con verdes difíciles de distinguir)
   if (c === "mag") return "jet";
-  const e = escDe(c); if (e && canonVar(e.variable) === "clorofila") return "ylgn";
+  const e = escDe(c); if (e && canonVar(e.variable) === "clorofila") return "jet";
   return null;
 }
 function paletaSugerida(c) {
@@ -3819,7 +3819,7 @@ function sensDibujarMapas() {
   const o = opts(), mismaVar = $("campo").value === "mag" ? key === "mag" : key === "n:" + normTxt(campoNombre($("campo").value));
   // velocidad: vectores o líneas de corriente, según Configuración; otras variables: sin vectores
   const ov = { auto: false, vmin: o.vmin, vmax: o.vmax, vecOn: key === "mag" && !o.lcOn, lcOn: key === "mag" && o.lcOn, log: mismaVar && o.log };
-  // paleta: la fija del visor para esa variable (velocidad → Jet, clorofila → verde); si no, la del mapa principal o Jet
+  // paleta: la fija del visor para esa variable (velocidad y clorofila → Jet); si no, la del mapa principal o Jet
   const pal = sensConDatos(A, () => paletaFija(cA));
   if (pal) { ov.paleta = pal; ov.invertir = false; } else if (!mismaVar) { ov.paleta = "jet"; ov.invertir = false; }
   if (o.auto || !mismaVar) {
@@ -4144,7 +4144,7 @@ async function satIr(k) {
 function satDibujar() {
   const d = satSt.chl, cv2 = $("satCv"), c = satSt.cat;
   if (!d || !c) return;
-  const im = d.im, vmax = Math.max(1, parseFloat($("satMax").value) || 150), cm = cmapFn("ylgn");
+  const im = d.im, vmax = Math.max(1, parseFloat($("satMax").value) || 150), cm = cmapFn("jet");
   // tamaño en pantalla: entra en la ventana sin scroll horizontal y sin pasar el 62 % del alto
   const cont = cv2.parentElement.getBoundingClientRect(), esc = Math.max(0.3, Math.min((cont.width || 800) / d.W, (window.innerHeight * 0.62) / d.H));
   const dpr = window.devicePixelRatio || 1, Wc = Math.round(d.W * esc), Hc = Math.round(d.H * esc);
