@@ -707,9 +707,10 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
     <details>
       <summary>Contaminante</summary>
       <div class="sec">
-        <p class="hint">Tocá el botón ● sobre el mapa y después un punto del embalse: se suelta una mancha en el instante que estás viendo y se mueve con la velocidad superficial en los instantes siguientes. Es solo advección con un poco de dispersión lateral, no un modelo de transporte.</p>
+        <p class="hint">Tocá el botón ● sobre el mapa y después un punto del embalse: se suelta una mancha en el instante que estás viendo y se mueve con la velocidad superficial en los instantes siguientes. Es solo advección con un poco de dispersión lateral, no un modelo de transporte. Cerca de la orilla se suma una dispersión en todas las direcciones, para que la mancha no quede pegada a la costa.</p>
         <div class="row"><label for="mPart">Partículas</label><input type="number" id="mPart" min="50" max="5000" step="50" value="600"></div>
         <div class="row"><label for="mK">Dispersión lateral [m²/s]</label><input type="number" id="mK" min="0" step="any" value="0.5"></div>
+        <div class="row"><label for="mKo">Dispersión cerca de la orilla [m²/s]</label><input type="number" id="mKo" min="0" step="any" value="2"></div>
         <div class="row"><label for="mInter">Cuadros intermedios entre salidas</label><input type="number" id="mInter" min="1" max="30" step="1" value="6"></div>
         <p class="hint">Al reproducir o generar el GIF con manchas, se dibujan esos pasos entre una salida del modelo y la siguiente, así la mancha se desplaza de forma continua. El fondo y los vectores siguen mostrando la última salida; 1 = sin intermedios.</p>
         <div class="row"><label for="mColor">Color de la primera mancha</label><div class="cell-r"><input type="color" id="mColor" value="#c026d3"></div></div>
@@ -3032,34 +3033,54 @@ function buscador() {
   for (let c = 0; c < nx * ny; c++) ini[c + 1] += ini[c];
   const fill = ini.slice(0, nx * ny), cel = new Int32Array(idx.length), cx = new Float64Array(g.NM), cy = new Float64Array(g.NM);
   for (const i of idx) { cel[fill[caja(i)]++] = i; cx[i] = g.xz[i] * mx; cy[i] = g.yz[i] * my; }
-  return (st.busc = { id: st.gridId, h, B, x0, y0, nx, ny, ini, cel, cx, cy, mx, my });
+  // orilla: celdas activas con alguna vecina (n±1, m±1) inactiva, y las vecinas de esas (dos filas)
+  const N = g.N, act = (i) => i >= 0 && i < g.NM && Number.isFinite(g.xz[i]) && Number.isFinite(g.yz[i]);
+  const vec = (i) => { const n = i % N, r = []; if (n > 0) r.push(i - 1); if (n < N - 1) r.push(i + 1); r.push(i - N, i + N); return r; };
+  const orilla = new Uint8Array(g.NM);
+  for (const i of idx) if (vec(i).some((j) => !act(j))) orilla[i] = 1;
+  for (const i of idx) if (orilla[i] === 1) for (const j of vec(i)) if (act(j) && !orilla[j]) orilla[j] = 2;
+  return (st.busc = { id: st.gridId, h, B, x0, y0, nx, ny, ini, cel, cx, cy, mx, my, orilla, ult: -1 });
 }
 function velEn(bu, xm, ym, u, v) {
   // velocidad en (xm, ym) [m] por distancia inversa entre celdas cercanas; null = fuera del agua
   const ca = Math.floor((xm - bu.x0) / bu.B), cb = Math.floor((ym - bu.y0) / bu.B), r = 1.2 * bu.h;
-  let su = 0, sv = 0, sw = 0, dmin = Infinity;
+  let su = 0, sv = 0, sw = 0, dmin = Infinity, imin = -1;
   for (let a = Math.max(0, ca - 1); a <= Math.min(bu.nx - 1, ca + 1); a++) for (let b = Math.max(0, cb - 1); b <= Math.min(bu.ny - 1, cb + 1); b++) {
     const c = a * bu.ny + b;
     for (let j = bu.ini[c]; j < bu.ini[c + 1]; j++) {
       const i = bu.cel[j], dx = bu.cx[i] - xm, dy = bu.cy[i] - ym, d = Math.sqrt(dx * dx + dy * dy);
       if (d > r || !Number.isFinite(u[i]) || !Number.isFinite(v[i])) continue;
-      if (d < dmin) dmin = d;
+      if (d < dmin) { dmin = d; imin = i; }
       const w = 1 / (d * d + 1); su += w * u[i]; sv += w * v[i]; sw += w;
     }
   }
+  bu.ult = imin;
   return sw > 0 && dmin < 0.9 * bu.h ? [su / sw, sv / sw] : null;
+}
+function mojadaCercana(bu, xm, ym, u, v) {
+  // centro de la celda con velocidad más cercana a (xm, ym), buscando hasta 2 cajas alrededor; null si no hay
+  const ca = Math.floor((xm - bu.x0) / bu.B), cb = Math.floor((ym - bu.y0) / bu.B);
+  let best = -1, dmin = Infinity;
+  for (let a = Math.max(0, ca - 2); a <= Math.min(bu.nx - 1, ca + 2); a++) for (let b = Math.max(0, cb - 2); b <= Math.min(bu.ny - 1, cb + 2); b++) {
+    const c = a * bu.ny + b;
+    for (let j = bu.ini[c]; j < bu.ini[c + 1]; j++) {
+      const i = bu.cel[j]; if (!Number.isFinite(u[i]) || !Number.isFinite(v[i])) continue;
+      const d = Math.hypot(bu.cx[i] - xm, bu.cy[i] - ym); if (d < dmin) { dmin = d; best = i; }
+    }
+  }
+  return best < 0 ? null : [bu.cx[best], bu.cy[best]];
 }
 function gauss() { let a = 0, b = 0; while (!a) a = Math.random(); while (!b) b = Math.random(); return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * b); }
 function nuevaMancha(xm, ym, k0) {
   // crea la mancha con su posición inicial; la trayectoria se calcula de a poco (calcularManchas)
   const bu = buscador(), N = Math.max(50, Math.min(5000, Math.round(+$("mPart").value || 600)));
-  const K = Math.max(0, +$("mK").value || 0), P = new Float64Array(2 * N);
+  const K = Math.max(0, +$("mK").value || 0), Ko = Math.max(0, +$("mKo").value || 0), P = new Float64Array(2 * N);
   for (let p = 0; p < N; p++) { P[2 * p] = xm + gauss() * bu.h * 0.15; P[2 * p + 1] = ym + gauss() * bu.h * 0.15; }
   const pos = []; pos[k0] = Float32Array.from(P);
   // cada mancha nueva con otro color, para distinguirlas (la primera usa el color elegido)
   const otros = ["#f97316", "#111827", "#ffffff", "#7c2d12", "#db2777", "#facc15"];
   const color = st.manchas.length ? otros[(st.manchas.length - 1) % otros.length] : $("mColor").value;
-  return { k0, x0: xm, y0: ym, pos, color, N, P, K, kv: k0, listo: k0 >= st.vel.nt - 1 };
+  return { k0, x0: xm, y0: ym, pos, color, N, P, K, Ko, kv: k0, listo: k0 >= st.vel.nt - 1 };
 }
 function avanzarMancha(m) {
   // mueve las partículas de la salida m.kv a la siguiente
@@ -3074,17 +3095,34 @@ function avanzarMancha(m) {
     const fotos = [];
     for (let s = 0; s < nsub; s++) {
       if (s > 0) fotos.push(Float32Array.from(P)); // posición tras cada subpaso, para dibujar instantes intermedios
-      const al = (s + 0.5) / nsub, sd = Math.sqrt(2 * m.K * dt);
+      const al = (s + 0.5) / nsub, sd = Math.sqrt(2 * m.K * dt), sdo = Math.sqrt(2 * (m.Ko || 0) * dt);
+      const enAgua = (x, y) => !!velEn(bu, x, y, A.u, A.v);
       for (let p = 0; p < N; p++) {
         const x = P[2 * p], y = P[2 * p + 1];
-        const v1 = vel(x, y, s / nsub); if (!v1) continue;
+        const v1 = vel(x, y, s / nsub);
+        if (!v1) {
+          // quedó fuera del agua (orilla o celda que se secó): vuelve hacia la celda mojada más cercana
+          const c = mojadaCercana(bu, x, y, A.u, A.v);
+          if (c) { P[2 * p] = x + 0.6 * (c[0] - x) + gauss() * bu.h * 0.1; P[2 * p + 1] = y + 0.6 * (c[1] - y) + gauss() * bu.h * 0.1; }
+          continue;
+        }
+        const cerca = bu.ult >= 0 && bu.orilla[bu.ult] > 0;   // celda de la orilla o la fila siguiente
         const v2 = vel(x + v1[0] * dt / 2, y + v1[1] * dt / 2, al) || v1;
-        let nx = x + v2[0] * dt, ny = y + v2[1] * dt;
+        const ax = v2[0] * dt, ay = v2[1] * dt;               // advección
+        let rx = 0, ry = 0;                                   // parte aleatoria
         if (sd > 0) {
           const mg = Math.hypot(v2[0], v2[1]), z = gauss() * sd;
-          if (mg > 1e-6) { nx += -v2[1] / mg * z; ny += v2[0] / mg * z; } else { nx += z; ny += gauss() * sd; }
+          if (mg > 1e-6) { rx = -v2[1] / mg * z; ry = v2[0] / mg * z; } else { rx = z; ry = gauss() * sd; }
         }
-        if (velEn(bu, nx, ny, A.u, A.v)) { P[2 * p] = nx; P[2 * p + 1] = ny; } // si saldría del agua, queda donde estaba
+        if (cerca && sdo > 0) { rx += gauss() * sdo; ry += gauss() * sdo; }
+        // si el paso la saca del agua: parte aleatoria reflejada, deslizar por la orilla (solo x / solo y), medio paso
+        const cands = [[ax + rx, ay + ry], [ax - rx, ay - ry], [ax + rx, 0], [0, ay + ry], [(ax + rx) / 2, (ay + ry) / 2]];
+        let ok = false;
+        for (const [dx, dy] of cands) if (enAgua(x + dx, y + dy)) { P[2 * p] = x + dx; P[2 * p + 1] = y + dy; ok = true; break; }
+        if (!ok) {   // ninguno sirvió: se aparta de la orilla hacia la celda mojada más cercana
+          const c = mojadaCercana(bu, x, y, A.u, A.v);
+          if (c) { P[2 * p] = x + 0.3 * (c[0] - x); P[2 * p + 1] = y + 0.3 * (c[1] - y); }
+        }
       }
     }
     (m.sub || (m.sub = []))[kv] = fotos;
