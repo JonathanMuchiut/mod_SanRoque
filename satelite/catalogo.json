@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-21 16:31 UTC",
+ "actualizado": "2026-12-21 17:19 UTC",
  "fuente_imagenes": "Sentinel-2 L2A (Copernicus/ESA) vía Earth Search, colección sentinel-2-c1-l2a",
  "reflectancia": "reflectancia BOA = DN x escala + offset",
  "grilla": {
@@ -415,13 +415,13 @@
    "nubes_escena": 59.723234,
    "chl": "chl_20261209.png",
    "rgb": "rgb_20261209.jpg",
-   "cobertura": 0.631,
-   "n": 23427,
-   "ndci_mediana": 0.1749,
+   "cobertura": 0.632,
+   "n": 23610,
+   "ndci_mediana": 0.1765,
    "fuera_calibracion": 0.006,
-   "mediana": 35.8,
+   "mediana": 36.1,
    "p10": 21.7,
-   "p90": 127.6,
+   "p90": 130.0,
    "max": 229.8
   },
   {
