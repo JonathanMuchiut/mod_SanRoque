@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-21 17:19 UTC",
+ "actualizado": "2026-12-21 18:12 UTC",
  "fuente_imagenes": "Sentinel-2 L2A (Copernicus/ESA) vía Earth Search, colección sentinel-2-c1-l2a",
  "reflectancia": "reflectancia BOA = DN x escala + offset",
  "grilla": {
@@ -23,6 +23,7 @@
   "valor": "Cl-a (ug/L) = valor - 1"
  },
  "borde_descartado_px": 1,
+ "cirros": "se usan salvo B4 > 0.08",
  "modelo": {
   "A": 21.737,
   "B": 0.178,
@@ -54,13 +55,14 @@
    "chl": "chl_20261003.png",
    "rgb": "rgb_20261003.jpg",
    "cobertura": 1.0,
-   "n": 37117,
-   "ndci_mediana": -0.0064,
+   "n": 37342,
+   "ndci_mediana": -0.0063,
    "fuera_calibracion": 0.001,
    "mediana": 22.3,
    "p10": 21.6,
-   "p90": 27.1,
-   "max": 191.1
+   "p90": 27.3,
+   "max": 205.5,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-10-05",
@@ -75,13 +77,14 @@
    "chl": "chl_20261005.png",
    "rgb": "rgb_20261005.jpg",
    "cobertura": 1.0,
-   "n": 37117,
-   "ndci_mediana": 0.0395,
+   "n": 37342,
+   "ndci_mediana": 0.0396,
    "fuera_calibracion": 0.001,
    "mediana": 22.1,
    "p10": 21.6,
-   "p90": 29.0,
-   "max": 187.5
+   "p90": 29.6,
+   "max": 187.5,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-10-15",
@@ -94,14 +97,15 @@
    "nubes_escena": 82.888383,
    "chl": "chl_20261015.png",
    "rgb": "rgb_20261015.jpg",
-   "cobertura": 0.679,
-   "n": 25189,
-   "ndci_mediana": 0.0149,
-   "fuera_calibracion": 0.005,
+   "cobertura": 0.68,
+   "n": 25380,
+   "ndci_mediana": 0.0159,
+   "fuera_calibracion": 0.006,
    "mediana": 23.1,
    "p10": 21.7,
-   "p90": 32.1,
-   "max": 227.4
+   "p90": 32.5,
+   "max": 229.7,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-10-18",
@@ -115,13 +119,14 @@
    "chl": "chl_20261018.png",
    "rgb": "rgb_20261018.jpg",
    "cobertura": 0.882,
-   "n": 32733,
-   "ndci_mediana": 0.0123,
-   "fuera_calibracion": 0.001,
+   "n": 32948,
+   "ndci_mediana": 0.0126,
+   "fuera_calibracion": 0.003,
    "mediana": 22.0,
    "p10": 21.6,
-   "p90": 25.8,
-   "max": 225.8
+   "p90": 26.0,
+   "max": 228.6,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-10-25",
@@ -135,14 +140,15 @@
    "nubes_escena": 39.255232,
    "chl": "chl_20261025.png",
    "rgb": "rgb_20261025.jpg",
-   "cobertura": 0.432,
-   "n": 16044,
-   "ndci_mediana": 0.1089,
+   "cobertura": 0.431,
+   "n": 16092,
+   "ndci_mediana": 0.1092,
    "fuera_calibracion": 0.0,
    "mediana": 27.3,
    "p10": 21.7,
-   "p90": 45.8,
-   "max": 188.6
+   "p90": 46.0,
+   "max": 206.3,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-10-28",
@@ -156,13 +162,14 @@
    "chl": "chl_20261028.png",
    "rgb": "rgb_20261028.jpg",
    "cobertura": 0.995,
-   "n": 36921,
-   "ndci_mediana": 0.0778,
-   "fuera_calibracion": 0.001,
+   "n": 37162,
+   "ndci_mediana": 0.0784,
+   "fuera_calibracion": 0.003,
    "mediana": 24.0,
    "p10": 21.7,
-   "p90": 46.7,
-   "max": 229.7
+   "p90": 47.2,
+   "max": 229.7,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-10-30",
@@ -175,14 +182,15 @@
    "nubes_escena": 44.212291,
    "chl": "chl_20261030.png",
    "rgb": "rgb_20261030.jpg",
-   "cobertura": 0.334,
-   "n": 12384,
-   "ndci_mediana": 0.0809,
+   "cobertura": 0.344,
+   "n": 12864,
+   "ndci_mediana": 0.0826,
    "fuera_calibracion": 0.0,
-   "mediana": 24.1,
+   "mediana": 24.2,
    "p10": 21.8,
-   "p90": 34.4,
-   "max": 91.9
+   "p90": 35.5,
+   "max": 124.5,
+   "cirro_usado": 0.036
   },
   {
    "fecha": "2026-11-01",
@@ -196,13 +204,14 @@
    "chl": "chl_20261101.png",
    "rgb": "rgb_20261101.jpg",
    "cobertura": 1.0,
-   "n": 37117,
-   "ndci_mediana": 0.3591,
-   "fuera_calibracion": 0.004,
+   "n": 37342,
+   "ndci_mediana": 0.3595,
+   "fuera_calibracion": 0.006,
    "mediana": 88.6,
    "p10": 22.9,
-   "p90": 150.2,
-   "max": 229.8
+   "p90": 150.5,
+   "max": 229.8,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-11-02",
@@ -216,13 +225,14 @@
    "chl": "chl_20261102.png",
    "rgb": "rgb_20261102.jpg",
    "cobertura": 1.0,
-   "n": 37117,
-   "ndci_mediana": 0.1168,
-   "fuera_calibracion": 0.001,
+   "n": 37342,
+   "ndci_mediana": 0.1174,
+   "fuera_calibracion": 0.002,
    "mediana": 27.5,
    "p10": 21.7,
-   "p90": 54.6,
-   "max": 212.3
+   "p90": 55.0,
+   "max": 229.7,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-11-07",
@@ -235,14 +245,15 @@
    "nubes_escena": 26.028088,
    "chl": "chl_20261107.png",
    "rgb": "rgb_20261107.jpg",
-   "cobertura": 0.915,
-   "n": 33980,
-   "ndci_mediana": 0.041,
+   "cobertura": 0.912,
+   "n": 34063,
+   "ndci_mediana": 0.0411,
    "fuera_calibracion": 0.0,
    "mediana": 22.0,
    "p10": 21.6,
-   "p90": 25.4,
-   "max": 196.5
+   "p90": 25.5,
+   "max": 225.6,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-11-09",
@@ -256,13 +267,14 @@
    "chl": "chl_20261109.png",
    "rgb": "rgb_20261109.jpg",
    "cobertura": 1.0,
-   "n": 37117,
-   "ndci_mediana": 0.0625,
-   "fuera_calibracion": 0.0,
+   "n": 37342,
+   "ndci_mediana": 0.0629,
+   "fuera_calibracion": 0.001,
    "mediana": 23.0,
    "p10": 21.6,
-   "p90": 38.5,
-   "max": 213.6
+   "p90": 39.6,
+   "max": 228.9,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-11-12",
@@ -276,13 +288,14 @@
    "chl": "chl_20261112.png",
    "rgb": "rgb_20261112.jpg",
    "cobertura": 1.0,
-   "n": 37117,
-   "ndci_mediana": 0.0098,
+   "n": 37342,
+   "ndci_mediana": 0.01,
    "fuera_calibracion": 0.0,
    "mediana": 21.9,
    "p10": 21.6,
-   "p90": 24.1,
-   "max": 174.4
+   "p90": 24.3,
+   "max": 226.4,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-11-17",
@@ -296,13 +309,14 @@
    "chl": "chl_20261117.png",
    "rgb": "rgb_20261117.jpg",
    "cobertura": 1.0,
-   "n": 37116,
-   "ndci_mediana": 0.0269,
+   "n": 37341,
+   "ndci_mediana": 0.0271,
    "fuera_calibracion": 0.0,
    "mediana": 21.7,
    "p10": 21.6,
-   "p90": 23.2,
-   "max": 211.8
+   "p90": 23.3,
+   "max": 228.9,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-11-19",
@@ -315,14 +329,15 @@
    "nubes_escena": 78.504956,
    "chl": "chl_20261119.png",
    "rgb": "rgb_20261119.jpg",
-   "cobertura": 0.49,
-   "n": 18169,
-   "ndci_mediana": 0.0467,
+   "cobertura": 0.772,
+   "n": 28843,
+   "ndci_mediana": 0.0507,
    "fuera_calibracion": 0.0,
-   "mediana": 22.2,
+   "mediana": 22.3,
    "p10": 21.6,
-   "p90": 34.8,
-   "max": 142.1
+   "p90": 35.9,
+   "max": 142.1,
+   "cirro_usado": 0.369
   },
   {
    "fecha": "2026-11-24",
@@ -335,14 +350,15 @@
    "nubes_escena": 70.534688,
    "chl": "chl_20261124.png",
    "rgb": "rgb_20261124.jpg",
-   "cobertura": 0.79,
-   "n": 29329,
-   "ndci_mediana": 0.0172,
+   "cobertura": 0.791,
+   "n": 29528,
+   "ndci_mediana": 0.0179,
    "fuera_calibracion": 0.001,
    "mediana": 23.6,
    "p10": 21.7,
-   "p90": 45.7,
-   "max": 228.3
+   "p90": 46.9,
+   "max": 228.3,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-11-27",
@@ -355,14 +371,15 @@
    "nubes_escena": 84.957153,
    "chl": "chl_20261127.png",
    "rgb": "rgb_20261127.jpg",
-   "cobertura": 0.894,
-   "n": 33178,
-   "ndci_mediana": 0.0323,
+   "cobertura": 0.895,
+   "n": 33420,
+   "ndci_mediana": 0.0324,
    "fuera_calibracion": 0.0,
    "mediana": 21.8,
    "p10": 21.6,
    "p90": 22.5,
-   "max": 169.6
+   "max": 169.6,
+   "cirro_usado": 0.001
   },
   {
    "fecha": "2026-11-29",
@@ -376,13 +393,14 @@
    "chl": "chl_20261129.png",
    "rgb": "rgb_20261129.jpg",
    "cobertura": 1.0,
-   "n": 37104,
-   "ndci_mediana": 0.0382,
+   "n": 37342,
+   "ndci_mediana": 0.0388,
    "fuera_calibracion": 0.001,
    "mediana": 23.0,
    "p10": 21.6,
-   "p90": 44.9,
-   "max": 226.3
+   "p90": 45.8,
+   "max": 228.5,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-12-07",
@@ -396,13 +414,14 @@
    "chl": "chl_20261207.png",
    "rgb": "rgb_20261207.jpg",
    "cobertura": 0.99,
-   "n": 36765,
-   "ndci_mediana": 0.0407,
+   "n": 36958,
+   "ndci_mediana": 0.0408,
    "fuera_calibracion": 0.0,
    "mediana": 22.0,
    "p10": 21.6,
-   "p90": 26.3,
-   "max": 228.2
+   "p90": 26.5,
+   "max": 228.2,
+   "cirro_usado": 0.0
   },
   {
    "fecha": "2026-12-09",
@@ -415,14 +434,15 @@
    "nubes_escena": 59.723234,
    "chl": "chl_20261209.png",
    "rgb": "rgb_20261209.jpg",
-   "cobertura": 0.632,
-   "n": 23610,
-   "ndci_mediana": 0.1765,
-   "fuera_calibracion": 0.006,
-   "mediana": 36.1,
-   "p10": 21.7,
-   "p90": 130.0,
-   "max": 229.8
+   "cobertura": 0.991,
+   "n": 37001,
+   "ndci_mediana": 0.1596,
+   "fuera_calibracion": 0.004,
+   "mediana": 33.3,
+   "p10": 21.9,
+   "p90": 113.0,
+   "max": 229.8,
+   "cirro_usado": 0.362
   },
   {
    "fecha": "2026-12-17",
@@ -442,7 +462,8 @@
    "mediana": 21.8,
    "p10": 21.6,
    "p90": 25.0,
-   "max": 126.7
+   "max": 126.7,
+   "cirro_usado": 0.0
   }
  ]
 }
