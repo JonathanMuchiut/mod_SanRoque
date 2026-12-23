@@ -1,4 +1,25 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* ---------- Zona de Garganta (modelo de detalle entre el embalse y el dique) ---------- */
+.gar-btn { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 1100px) { .gar-largo { display: none; } }
+.modal-card.gar-card { width: min(1240px, 100%); max-width: none; }
+.gar-ctrl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; }
+.gar-ctrl label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.gar-ctrl select { min-width: 170px; max-width: 280px; }
+.gar-time { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.gar-time input[type=range] { width: 100%; }
+.gar-mapa { display: flex; justify-content: center; }
+.gar-mapa canvas { display: block; max-width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: crosshair; }
+.gar-corte { display: block; width: 100%; height: clamp(230px, 36vh, 360px); background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: crosshair; }
+.gar-esc { display: block; width: min(460px, 100%); height: 44px; margin: 0 auto; }
+.gar-ley { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 13px; }
+.gar-ley span { display: inline-flex; align-items: center; gap: 6px; }
+.gar-ley i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; border: 1px solid var(--line); }
+.gar-h { font-size: 13px; }
+.gar-val { font-family: var(--mono); font-size: 12.5px; min-height: 1.4em; text-align: center; }
+.gar-aviso { font-size: 13px; color: var(--warn); }
+.gar-aviso:empty { display: none; }
+@media (max-width: 760px) { .gar-ctrl select { min-width: 0; max-width: 100%; } .gar-ctrl label { flex: 1 1 45%; } .gar-time { grid-template-columns: auto auto auto minmax(0, 1fr); } .gar-time .tlabel { grid-column: 1 / -1; } }
+</style></head><body>
 <title>Visor San Roque</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -369,6 +390,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   <div class="top-ctrl">
     <label class="tc"><span>Período</span><select id="periodo"></select></label>
     <label class="tc"><span>Variable</span><select id="campo" data-s></select></label>
+    <button class="btn menu-btn gar-btn" id="garBtn" aria-haspopup="dialog" aria-expanded="false" title="Modelo de detalle entre el embalse y el dique">◫ <span class="gar-largo">Zona de </span>Garganta</button>
     <button class="btn menu-btn sat-btn" id="satBtn" aria-haspopup="dialog" aria-expanded="false" title="Clorofila-a estimada con imágenes Sentinel-2">🛰 Satélite</button>
     <button class="btn menu-btn sens-btn" id="sensBtn" aria-haspopup="dialog" aria-expanded="false">≋ <span class="sens-largo">Análisis de s</span><span class="sens-corto">S</span>ensibilidad</button>
     <button class="btn menu-btn alerta-btn" id="alertaBtn" aria-haspopup="dialog">⚠ Alerta</button>
@@ -498,6 +520,34 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
     <canvas class="sat-serie" id="satSerie" aria-label="Clorofila-a satelital mediana por fecha"></canvas>
     <p class="hint" id="satNota"></p>
     <p class="msg" id="satMsg"></p>
+  </div>
+</div>
+<div class="modal" id="garModal" hidden>
+  <div class="modal-card gar-card" role="dialog" aria-modal="true" aria-labelledby="garTit">
+    <div class="modal-head"><div><div class="modal-tit" id="garTit">Zona de Garganta</div><div class="modal-sub" id="garSub">Modelo de detalle entre el embalse y el dique, con el muro viejo sumergido</div></div><button class="pop-x" id="garX" aria-label="Cerrar">×</button></div>
+    <div class="gar-ctrl">
+      <label>Corrida<select id="garCorrida"></select></label>
+      <label>Variable<select id="garVar"></select></label>
+      <label>Vista<select id="garVista"><option value="todo">Toda la garganta</option><option value="diques">Entre los dos diques</option></select></label>
+    </div>
+    <div class="gar-time">
+      <button class="btn icon" id="garPrev" title="Instante anterior">‹</button>
+      <button class="btn" id="garPlay">Reproducir</button>
+      <button class="btn icon" id="garNext" title="Instante siguiente">›</button>
+      <input type="range" id="garSlider" min="0" max="0" value="0" aria-label="Instante">
+      <span class="tlabel" id="garTiempo">—</span>
+    </div>
+    <div class="gar-aviso" id="garAviso"></div>
+    <div class="gar-h"><b id="garMapaTit">Mapa</b></div>
+    <div class="gar-mapa"><canvas id="garMapa" aria-label="Mapa de la garganta"></canvas></div>
+    <canvas class="gar-esc" id="garEscM" aria-label="Escala de colores del mapa"></canvas>
+    <div class="gar-ley" id="garLey" hidden></div>
+    <div class="gar-h"><b id="garCorteTit">Corte longitudinal</b> <span class="hint">por el centro de la garganta (línea violeta del mapa), desde el embalse hasta el dique nuevo</span></div>
+    <canvas class="gar-corte" id="garCorte" aria-label="Corte longitudinal de la garganta"></canvas>
+    <canvas class="gar-esc" id="garEscC" aria-label="Escala de colores del corte"></canvas>
+    <div class="gar-val" id="garVal"></div>
+    <p class="hint">Tocá el mapa o el corte para ver el valor. El corte exagera la escala vertical. Las cotas son las de la escala del embalse (labio del vertedero: 35,30 m).</p>
+    <p class="msg" id="garMsg"></p>
   </div>
 </div>
 <div class="modal" id="sensModal" hidden>
@@ -4301,6 +4351,273 @@ document.addEventListener("keydown", (e) => {
   satIr(satSt.k + (e.key === "ArrowLeft" ? -1 : 1)); e.preventDefault(); e.stopImmediatePropagation();
 }, true);
 window.addEventListener("resize", () => { if (!$("satModal").hidden) { satDibujar(); satSerie(); } });
+/* ---------- Zona de Garganta: modelo de detalle, mapa y corte longitudinal ---------- */
+const GAR_DIR = "garganta/";
+const garSt = { cat: null, d: null, k: 0, tok: 0, timer: 0, marca: null, mT: null, cT: null };
+const garMsg = (t) => { $("garMsg").textContent = t || ""; };
+const garCss = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const garFnt = (s, w = 400) => `${w} ${s}px "Calibri", "Carlito", Arial, sans-serif`;
+async function garCatalogo() {
+  const r = await fetch(GAR_DIR + "catalogo.json", { cache: "no-cache" });
+  if (!r.ok) throw new Error("Todavía no hay corridas de la garganta publicadas.");
+  const c = await r.json();
+  if (!Array.isArray(c) || !c.length) throw new Error("Todavía no hay corridas de la garganta publicadas.");
+  garSt.cat = c;
+}
+function garLeer(buf) {
+  const u = new Uint8Array(buf);
+  if (String.fromCharCode(u[0], u[1], u[2], u[3]) !== "GARG") throw new Error("El archivo de la garganta no tiene el formato esperado.");
+  const L = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(u.subarray(8, 8 + L))), n16 = new Uint16Array(buf, 8 + L);
+  const serie = (s, nt) => {
+    const c = n16.slice(s.o, s.o + s.n), n = s.n / nt, out = new Float32Array(s.n);
+    if (s.dif) for (let i = n; i < s.n; i++) c[i] = c[i] + c[i - n];             // diferencias entre instantes, módulo 65536
+    for (let i = 0; i < s.n; i++) out[i] = c[i] === 65535 ? NaN : s.lo + c[i] * s.paso;
+    return out;
+  };
+  const d = { h, nt: h.nt, ns: h.celdas.ns, np: h.corte.np, K: h.capas.length, tms: h.tiempos.map(parseTime) };
+  const X = serie(h.X, 1), Y = serie(h.Y, 1), r = serie(h.celdas.r, 1), c = serie(h.celdas.c, 1), M = h.M, n = d.ns;
+  d.qx = new Float32Array(4 * n); d.qy = new Float32Array(4 * n); d.cx = new Float32Array(n); d.cy = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const e = [[r[i] - 1, c[i] - 1], [r[i] - 1, c[i]], [r[i], c[i]], [r[i], c[i] - 1]];
+    e.forEach(([a, b], j) => { const q = a * M + b; d.qx[4 * i + j] = X[q]; d.qy[4 * i + j] = Y[q]; d.cx[i] += X[q] / 4; d.cy[i] += Y[q] / 4; });
+  }
+  d.prof = serie(h.corte.prof, d.nt);
+  d.vars = h.variables.map((v) => {
+    const o = { ...v, corte: serie(v.corte, d.nt) };
+    if (v.id === "mag") {
+      o.u = serie(v.u, d.nt); o.v = serie(v.v, d.nt); o.mapa = new Float32Array(o.u.length);
+      for (let i = 0; i < o.mapa.length; i++) o.mapa[i] = Math.hypot(o.u[i], o.v[i]);
+    } else o.mapa = serie(v.mapa, d.nt);
+    if (v.id !== "lim") garEscalas(o);
+    return o;
+  });
+  return d;
+}
+function garEscalas(v) {
+  // una sola escala para todos los instantes; los extremos salen de los percentiles 0,2 y 99,8 para que no los fije una celda
+  const rango = (as) => {
+    const m = []; for (const a of as) { const p = Math.max(1, Math.floor(a.length / 60000)); for (let i = 0; i < a.length; i += p) if (Number.isFinite(a[i])) m.push(a[i]); }
+    m.sort((a, b) => a - b); return m.length ? [m[Math.floor(0.002 * (m.length - 1))], m[Math.ceil(0.998 * (m.length - 1))]] : [0, 1];
+  };
+  const esc = (lo, hi, pal, sim) => {
+    if (!(hi - lo > 1e-6)) { lo -= 0.5e-3; hi += 0.5e-3; }
+    let p = niceStep(hi - lo, 10);
+    if (sim) { const m = Math.ceil(hi / p - 1e-9) * p; lo = -m; hi = m; } else { lo = Math.floor(lo / p + 1e-9) * p; hi = Math.ceil(hi / p - 1e-9) * p; }
+    const B = Math.max(1, Math.round((hi - lo) / p)), cm = cmapFn(pal), cols = [];
+    for (let b = 0; b < B; b++) cols.push(css(cm((b + 0.5) / B)));
+    return { lo, hi, p, B, cols, bin: (x) => Math.max(0, Math.min(B - 1, Math.floor((x - lo) / (hi - lo) * B + 1e-9))) };
+  };
+  if (v.id === "mag") {
+    v.escM = esc(0, rango([v.mapa])[1], "jet");
+    const r = rango([v.corte]), m = Math.max(-r[0], r[1]); v.escC = esc(-m, m, "rdylbu", true);
+  } else { const r = rango([v.mapa, v.corte]); v.escM = v.escC = esc(r[0], r[1], "jet"); }
+}
+const garVarSel = () => garSt.d.vars.find((v) => v.id === $("garVar").value) || garSt.d.vars[0];
+const garLims = (m) => [["G", 8], ["Si", 4], ["P", 2], ["N", 1]].filter(([, b]) => m & b).map(([k]) => LIM.find((f) => f.k === k));
+function garColLim(m) {
+  // mismos colores y transparencia que el mapa principal, sobre el color del agua
+  let c = [207, 226, 238]; for (const f of garLims(m)) { const q = hexRgb(f.col); c = c.map((a, i) => a + (q[i] - a) * LIM_ALFA); }
+  return css(c);
+}
+function garLienzo(c, W, H) {
+  const p = window.devicePixelRatio || 1; c.width = Math.round(W * p); c.height = Math.round(H * p);
+  const x = c.getContext("2d"); x.setTransform(p, 0, 0, p, 0, 0); x.clearRect(0, 0, W, H); return x;
+}
+function garExt() {
+  const { d } = garSt, co = d.h.corte, cerca = $("garVista").value === "diques";
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const suma = (a, b) => { x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); };
+  if (cerca) { co.s.forEach((s, i) => { if (s >= co.muro.s - 90) suma(co.x[i], co.y[i]); }); for (const l of [...d.h.muroViejo, ...d.h.diqueNuevo]) { suma(l[0], l[1]); suma(l[2], l[3]); } }
+  else for (let i = 0; i < d.ns; i++) suma(d.cx[i], d.cy[i]);
+  const m = cerca ? 15 : 40; return [x0 - m, x1 + m, y0 - m, y1 + m];
+}
+function garFlecha(x, x0, y0, dx, dy) {
+  const L = Math.hypot(dx, dy); if (L < 3) return;
+  const a = Math.atan2(dy, dx), p = Math.min(6, L * 0.45), x1 = x0 + dx, y1 = y0 + dy;
+  x.moveTo(x0, y0); x.lineTo(x1, y1); x.moveTo(x1 - p * Math.cos(a - 0.5), y1 - p * Math.sin(a - 0.5)); x.lineTo(x1, y1); x.lineTo(x1 - p * Math.cos(a + 0.5), y1 - p * Math.sin(a + 0.5));
+}
+function garMapa() {
+  const { d, k } = garSt, v = garVarSel(), c = $("garMapa"), [x0, x1, y0, y1] = garExt(), cerca = $("garVista").value === "diques";
+  const W0 = c.parentElement.getBoundingClientRect().width || 900, e = Math.min(W0 / (x1 - x0), Math.max(230, window.innerHeight * 0.34) / (y1 - y0));
+  const W = Math.round((x1 - x0) * e), H = Math.round((y1 - y0) * e); c.style.width = W + "px"; c.style.height = H + "px";
+  const x = garLienzo(c, W, H), PX = (a) => (a - x0) * e, PY = (b) => H - (b - y0) * e, o = k * d.ns, lim = v.id === "lim";
+  garSt.mT = { x0, y0, e, H };
+  // celdas agrupadas por color, para no cambiar de relleno en cada una
+  const gr = new Map();
+  for (let i = 0; i < d.ns; i++) {
+    if (d.cx[i] < x0 - 20 || d.cx[i] > x1 + 20 || d.cy[i] < y0 - 20 || d.cy[i] > y1 + 20) continue;
+    const q = v.mapa[o + i]; if (!Number.isFinite(q)) continue;
+    const b = lim ? Math.round(q) : v.escM.bin(q); if (!gr.has(b)) gr.set(b, new Path2D());
+    const p = gr.get(b), j = 4 * i; p.moveTo(PX(d.qx[j]), PY(d.qy[j])); for (let t = 1; t < 4; t++) p.lineTo(PX(d.qx[j + t]), PY(d.qy[j + t])); p.closePath();
+  }
+  x.lineWidth = 0.7; for (const [b, p] of gr) { x.fillStyle = x.strokeStyle = lim ? garColLim(b) : v.escM.cols[b]; x.fill(p); x.stroke(p); }
+  if (v.id === "mag") {
+    // una flecha por cuadro de 26 px, con largo proporcional a la velocidad
+    const S = 26, L = 24 / v.escM.hi, vis = new Map();
+    for (let i = 0; i < d.ns; i++) {
+      const a = PX(d.cx[i]), b = PY(d.cy[i]); if (a < 0 || b < 0 || a > W || b > H || !Number.isFinite(v.u[o + i])) continue;
+      const q = Math.floor(a / S) + 1000 * Math.floor(b / S), t = Math.hypot(a % S - S / 2, b % S - S / 2), z = vis.get(q); if (!z || t < z[0]) vis.set(q, [t, a, b, i]);
+    }
+    x.beginPath(); for (const [, a, b, i] of vis.values()) garFlecha(x, a, b, v.u[o + i] * L, -v.v[o + i] * L); x.strokeStyle = "rgba(20,20,20,.8)"; x.lineWidth = 1.1; x.stroke();
+  }
+  const lin = (ls, col, w) => { x.beginPath(); for (const l of ls) { x.moveTo(PX(l[0]), PY(l[1])); x.lineTo(PX(l[2]), PY(l[3])); } x.lineCap = "round"; x.strokeStyle = col; x.lineWidth = w; x.stroke(); };
+  const co = d.h.corte; x.beginPath(); co.x.forEach((a, i) => i ? x.lineTo(PX(a), PY(co.y[i])) : x.moveTo(PX(a), PY(co.y[i]))); x.strokeStyle = "#c026d3"; x.lineWidth = 1.6; x.stroke();
+  const tinta = garCss("--ink"), halo = garCss("--field");
+  lin(d.h.muroViejo, "#fff", 5); lin(d.h.muroViejo, "#7a3b10", 3); lin(d.h.diqueNuevo, "#fff", 6); lin(d.h.diqueNuevo, "#333", 4);
+  const rot = (t, a, b, al) => { x.font = garFnt(12, 600); x.textAlign = al; x.textBaseline = "middle"; x.lineJoin = "round"; x.lineWidth = 3.5; x.strokeStyle = halo; x.strokeText(t, a, b); x.fillStyle = tinta; x.fillText(t, a, b); };
+  const media = (ls) => [ls.reduce((s, l) => s + l[0] + l[2], 0) / 2 / ls.length, ls.reduce((s, l) => s + l[1] + l[3], 0) / 2 / ls.length];
+  const arriba = (ls) => Math.min(...ls.map((l) => Math.min(PY(l[1]), PY(l[3]))));
+  rot("Muro viejo", PX(media(d.h.muroViejo)[0]) + (cerca ? -34 : 10), Math.min(H - 10, Math.max(...d.h.muroViejo.map((l) => Math.max(PY(l[1]), PY(l[3])))) + (cerca ? -8 : 13)), "right");
+  rot("Dique nuevo", Math.min(W - 6, PX(media(d.h.diqueNuevo)[0]) + (cerca ? 40 : 60)), Math.max(10, arriba(d.h.diqueNuevo) - 12), "right");
+  // barra de escala
+  const m = cerca ? 50 : 200; x.strokeStyle = tinta; x.lineWidth = 2; x.beginPath(); x.moveTo(12, H - 12); x.lineTo(12 + m * e, H - 12); x.stroke(); rot(`${m} m`, 12 + m * e / 2, H - 24, "center");
+  const mk = garSt.marca; if (mk) { x.beginPath(); x.arc(PX(mk.x), PY(mk.y), 5, 0, 2 * Math.PI); x.fillStyle = "#fff"; x.fill(); x.strokeStyle = "#c026d3"; x.lineWidth = 2.5; x.stroke(); }
+}
+function garCorte() {
+  const { d, k } = garSt, v = garVarSel(), c = $("garCorte"), r = c.getBoundingClientRect(); if (!r.width) return;
+  const W = r.width, H = r.height, L = 52, R = 22, T = 12, B = 38, x = garLienzo(c, W, H), co = d.h.corte, n = d.np, lim = v.id === "lim";
+  const s1 = co.s[n - 1], s0 = $("garVista").value === "diques" ? Math.max(0, co.muro.s - 90) : 0, niv = d.h.cero + d.h.nivel[k];
+  const enVista = co.fondo.filter((_, i) => co.s[i] >= s0), z0 = Math.floor(Math.min(...enVista) - 1), z1 = Math.ceil(Math.max(niv, co.muro.tope) + 1);
+  const X = (s) => L + (s - s0) / (s1 - s0) * (W - L - R), Y = (z) => T + (z1 - z) / (z1 - z0) * (H - T - B);
+  garSt.cT = { L, R, T, B, W, H, s0, s1, z0, z1 };
+  const muted = garCss("--muted"), line = garCss("--line"), ink = garCss("--ink"), fondoT = ["rgba(120,98,76,.85)", "rgb(120,98,76)"];
+  x.save(); x.beginPath(); x.rect(L, T, W - L - R, H - T - B); x.clip();
+  const a = (i) => Math.max(s0, i ? (co.s[i - 1] + co.s[i]) / 2 : co.s[0]), b = (i) => i < n - 1 ? (co.s[i] + co.s[i + 1]) / 2 : co.s[n - 1];
+  // el muro viejo separa las dos celdas que lo tocan: el borde entre ellas se lleva al lugar exacto del muro
+  const im = co.s.findIndex((s) => s > co.muro.s), ini = (i) => i === im ? co.muro.s : a(i), fin = (i) => i === im - 1 ? co.muro.s : b(i);
+  for (let i = 0; i < n; i++) {
+    if (co.s[i] < s0 - 10) continue;
+    const pr = d.prof[k * n + i], xa = X(ini(i)), xb = X(fin(i)) + 0.6; if (!Number.isFinite(pr)) continue;
+    let z = co.fondo[i] + pr;
+    for (let q = 0; q < d.K; q++) {
+      const val = v.corte[(k * d.K + q) * n + i], zb = z - d.h.capas[q] * pr;
+      if (Number.isFinite(val)) { x.fillStyle = lim ? garColLim(Math.round(val)) : v.escC.cols[v.escC.bin(val)]; x.fillRect(xa, Y(z), xb - xa, Y(zb) - Y(z) + 0.6); }
+      z = zb;
+    }
+  }
+  x.fillStyle = fondoT[1]; x.beginPath(); x.moveTo(X(s0), Y(z0)); for (let i = 0; i < n; i++) { x.lineTo(X(ini(i)), Y(co.fondo[i])); x.lineTo(X(fin(i)), Y(co.fondo[i])); } x.lineTo(X(s1), Y(z0)); x.closePath(); x.fill();
+  if (v.id === "mag") {
+    x.beginPath(); const S = 44, esc = 34 / v.escC.hi; let ult = -1e9;
+    for (let i = 0; i < n; i++) {
+      const xx = X(co.s[i]), pr = d.prof[k * n + i]; if (co.s[i] < s0 || xx - ult < S || !Number.isFinite(pr)) continue; ult = xx; let z = co.fondo[i] + pr, py = -1e9;
+      for (let q = 0; q < d.K; q++) { const zc = z - d.h.capas[q] * pr / 2; z -= d.h.capas[q] * pr; if (Y(zc) - py < 13) continue; py = Y(zc); const w = v.corte[(k * d.K + q) * n + i] * esc; garFlecha(x, xx - w / 2, py, w, 0); }
+    }
+    x.strokeStyle = "rgba(20,20,20,.85)"; x.lineWidth = 1.1; x.stroke();
+  }
+  const fm = Math.min(co.fondo[im - 1], co.fondo[im]), am = Math.max(4, X(co.muro.s + 5) - X(co.muro.s)); x.fillStyle = "#7a3b10"; x.fillRect(X(co.muro.s) - am / 2, Y(co.muro.tope), am, Y(fm - 1) - Y(co.muro.tope));
+  x.strokeStyle = "#fff"; x.lineWidth = 1; x.strokeRect(X(co.muro.s) - am / 2, Y(co.muro.tope), am, Y(fm - 1) - Y(co.muro.tope));
+  x.strokeStyle = "#1d6fa5"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(s0), Y(niv)); x.lineTo(X(s1), Y(niv)); x.stroke();
+  x.restore();
+  x.fillStyle = "#555"; x.fillRect(X(s1), T, 8, H - T - B);
+  // ejes: cota a la izquierda, distancia al dique abajo
+  x.font = garFnt(12); x.fillStyle = muted; x.strokeStyle = line; x.lineWidth = 1; x.textAlign = "right"; x.textBaseline = "middle";
+  const tz = niceTicks(z0, z1, 6); for (const z of tz.ticks) { x.beginPath(); x.moveTo(L - 4, Y(z)); x.lineTo(L, Y(z)); x.stroke(); x.fillText(satNum(z, 0), L - 7, Y(z)); }
+  x.textAlign = "center"; x.textBaseline = "top";
+  const ts = niceTicks(0, s1 - s0, 8); for (const t of ts.ticks) { const xx = X(s1 - t); x.beginPath(); x.moveTo(xx, H - B); x.lineTo(xx, H - B + 4); x.stroke(); x.fillText(satNum(t, 0), xx, H - B + 6); }
+  x.fillText("Distancia al dique nuevo [m]", (L + W - R) / 2, H - 16);
+  x.save(); x.translate(14, T + (H - T - B) / 2); x.rotate(-Math.PI / 2); x.textBaseline = "middle"; x.fillText("Cota [m]", 0, 0); x.restore();
+  x.strokeStyle = ink; x.strokeRect(L + 0.5, T + 0.5, W - L - R - 1, H - T - B - 1);
+  const rot = (t, px, py, al) => { x.font = garFnt(12, 600); x.textAlign = al; x.textBaseline = "middle"; x.lineJoin = "round"; x.lineWidth = 3.5; x.strokeStyle = garCss("--field"); x.strokeText(t, px, py); x.fillStyle = ink; x.fillText(t, px, py); };
+  rot("Muro viejo", X(co.muro.s) - am / 2 - 6, (Y(co.muro.tope) + Y(fm)) / 2, "right");
+  rot(`Nivel ${niv.toFixed(2).replace(".", ",")} m`, L + 8, Math.max(T + 8, Y(niv) - 9), "left");
+  const mk = garSt.marca; if (mk && mk.s != null && mk.s >= s0) { x.beginPath(); x.arc(X(mk.s), Y(mk.z), 5, 0, 2 * Math.PI); x.fillStyle = "#fff"; x.fill(); x.strokeStyle = "#c026d3"; x.lineWidth = 2.5; x.stroke(); }
+}
+function garBarra(c, e, tit) {
+  const r = c.getBoundingClientRect(), W = r.width || 460, x = garLienzo(c, W, 44), L = 16, bw = W - 32, dec = decimalsFor(e.p);
+  e.cols.forEach((q, i) => { x.fillStyle = q; x.fillRect(L + bw * i / e.B, 4, bw / e.B + 0.6, 13); });
+  x.strokeStyle = garCss("--line"); x.strokeRect(L + 0.5, 4.5, bw - 1, 12); x.fillStyle = garCss("--muted"); x.font = garFnt(12); x.textBaseline = "top"; x.textAlign = "center";
+  const cada = Math.ceil(e.B / 8); for (let i = 0; i <= e.B; i += cada) { let t = (e.lo + i * e.p).toFixed(dec); if (/^-0(\.0*)?$/.test(t)) t = t.slice(1); x.fillText(t.replace(".", ","), L + bw * i / e.B, 19); }
+  x.fillText(tit, W / 2, 32);
+}
+function garDibujar() {
+  const { d, k } = garSt; if (!d || $("garModal").hidden) return;
+  const v = garVarSel(), lim = v.id === "lim", un = v.unidad ? ` [${v.unidad}]` : "";
+  $("garSlider").max = d.nt - 1; $("garSlider").value = k;
+  $("garTiempo").textContent = fmtFecha({ tms: d.tms, tiempos: d.h.tiempos }, k, "dmyhm");
+  $("garMapaTit").textContent = "Mapa: " + v.nombre + (v.id === "oxy" || v.id === "mag" ? "" : " (superficie)"); $("garCorteTit").textContent = "Corte longitudinal: " + v.nombreCorte;
+  const av = []; if (d.h.inicio === "lago" && d.tms[k] - d.tms[0] < 864e5) av.push("Primer día de una corrida que arrancó del modelo del embalse: el modelo todavía se está estabilizando.");
+  if (d.h.sinWaq) av.push("Esta corrida no tiene calidad de agua: solo velocidad y temperatura.");
+  $("garAviso").textContent = av.join(" ");
+  const una = v.escM === v.escC;
+  $("garEscM").hidden = lim || una; $("garEscC").hidden = lim; $("garLey").hidden = !lim;
+  if (lim) $("garLey").innerHTML = "<b>Limita:</b>" + LIM.slice().reverse().map((f) => { const b = { N: 1, P: 2, Si: 4, G: 8 }[f.k]; return `<span><i style="background:${garColLim(b)}"></i>${f.nombre}</span>`; }).join("");
+  garMapa(); garCorte();
+  if (!lim) { if (!una) garBarra($("garEscM"), v.escM, v.nombre + un); garBarra($("garEscC"), v.escC, v.id === "mag" ? "Hacia el embalse  ←   Velocidad [m/s]   →  hacia el dique" : v.nombreCorte + un + " (mapa y corte)"); }
+  garValor();
+}
+function garTexto(v, x) {
+  if (!Number.isFinite(x)) return "sin dato";
+  if (v.id === "lim") return garLims(Math.round(x)).map((f) => f.nombre).join(" + ") || "ningún factor";
+  return `${satNum(x, v.id === "mag" ? 3 : 2)} ${v.unidad}`;
+}
+function garValor() {
+  const { d, k, marca: m } = garSt, v = garVarSel(); let t = "";
+  if (m && m.s != null) {
+    const n = d.np, pr = d.prof[k * n + m.i]; let z = d.h.corte.fondo[m.i] + pr, q = 0; const sup = z;
+    while (q < d.K - 1 && z - d.h.capas[q] * pr > m.z) z -= d.h.capas[q++] * pr;
+    const agua = m.z <= sup && m.z >= d.h.corte.fondo[m.i];
+    t = `Corte, a ${satNum(d.h.corte.s[n - 1] - m.s, 0)} m del dique, cota ${m.z.toFixed(1).replace(".", ",")} m: ` + (agua ? `${garTexto(v, v.corte[(k * d.K + q) * n + m.i])}   (capa ${q + 1}, a ${satNum(sup - m.z, 1)} m de profundidad)` : "fuera del agua");
+  } else if (m) t = `Mapa, E ${Math.round(d.h.x0 + m.x)}  N ${Math.round(d.h.y0 + m.y)}: ${garTexto(v, v.mapa[k * d.ns + m.c])}`;
+  $("garVal").textContent = t;
+}
+function garIr(k) { const { d } = garSt; if (!d) return; garSt.k = Math.max(0, Math.min(d.nt - 1, k)); garDibujar(); }
+function garPlay(si) {
+  clearInterval(garSt.timer); garSt.timer = si ? setInterval(() => { if (garSt.d) garIr((garSt.k + 1) % garSt.d.nt); }, 350) : 0;
+  $("garPlay").textContent = si ? "Pausar" : "Reproducir";
+}
+async function garAbrir(id) {
+  const c = garSt.cat.find((q) => q.id === id), tok = ++garSt.tok; garMsg("Cargando corrida…");
+  try {
+    const r = await fetch(`${GAR_DIR}${c.archivo}?v=${c.version || ""}`); if (!r.ok) throw new Error(`No se pudo leer ${c.archivo} (${r.status})`);
+    const d = garLeer(await descomprimir(await r.arrayBuffer())); if (tok !== garSt.tok) return;
+    const antes = garSt.d, prev = $("garVar").value, t = antes ? antes.tms[garSt.k] : Date.now() - new Date().getTimezoneOffset() * 6e4;
+    garSt.d = d; garSt.marca = null; garSt.k = nearestIdx(d.tms, t);           // mismo instante si se superponen; al abrir, el más cercano a ahora
+    $("garVar").innerHTML = d.vars.map((v) => `<option value="${v.id}">${v.nombre}</option>`).join(""); if (d.vars.some((v) => v.id === prev)) $("garVar").value = prev;
+    garMsg(""); garDibujar();
+  } catch (e) { if (tok === garSt.tok) garMsg(e.message || String(e)); }
+}
+async function garVer(si) {
+  $("garModal").hidden = !si; $("garBtn").setAttribute("aria-expanded", String(si));
+  if (!si) { garPlay(false); return; }
+  $("panelX").click(); if (st.playing) togglePlay();
+  if (garSt.d) { garDibujar(); return; }
+  try {
+    await garCatalogo(); const f = (s) => satFechaTxt(s.slice(0, 10));
+    $("garCorrida").innerHTML = garSt.cat.map((c) => `<option value="${c.id}">${f(c.desde)} – ${f(c.hasta)}</option>`).reverse().join("");
+    await garAbrir(garSt.cat[garSt.cat.length - 1].id);
+  } catch (e) { garMsg(e.message || String(e)); }
+}
+function garClickMapa(e) {
+  const { d, mT: t } = garSt; if (!d || !t) return; const r = e.currentTarget.getBoundingClientRect(), x = t.x0 + (e.clientX - r.left) / t.e, y = t.y0 + (t.H - (e.clientY - r.top)) / t.e;
+  let c = -1, m = 100; for (let i = 0; i < d.ns; i++) { const q = (d.cx[i] - x) ** 2 + (d.cy[i] - y) ** 2; if (q < m) { m = q; c = i; } }
+  garSt.marca = c < 0 ? null : { x: d.cx[c], y: d.cy[c], c }; garDibujar();
+}
+function garClickCorte(e) {
+  const { d, cT: t } = garSt; if (!d || !t) return; const r = e.currentTarget.getBoundingClientRect(), a = (e.clientX - r.left - t.L) / (t.W - t.L - t.R), b = (e.clientY - r.top - t.T) / (t.H - t.T - t.B);
+  if (a < 0 || a > 1 || b < 0 || b > 1) return;
+  const s = t.s0 + a * (t.s1 - t.s0), co = d.h.corte, im = co.s.findIndex((q) => q > co.muro.s); let i = nearestIdx(co.s, s);
+  if (s < co.muro.s) i = Math.min(i, im - 1); else i = Math.max(i, im);        // cada lado del muro toma su propia celda
+  garSt.marca = { x: co.x[i], y: co.y[i], s, z: t.z1 - b * (t.z1 - t.z0), i }; garDibujar();
+}
+$("garBtn").hidden = MODO !== "visor";
+$("garBtn").onclick = () => garVer($("garModal").hidden);
+$("garX").onclick = () => garVer(false);
+$("garModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) garVer(false); });
+$("garCorrida").onchange = (e) => garAbrir(e.target.value);
+for (const id of ["garVar", "garVista"]) $(id).onchange = () => garDibujar();
+$("garSlider").oninput = (e) => { garPlay(false); garIr(+e.target.value); };
+$("garPrev").onclick = () => { garPlay(false); garIr(garSt.k - 1); };
+$("garNext").onclick = () => { garPlay(false); garIr(garSt.k + 1); };
+$("garPlay").onclick = () => garPlay(!garSt.timer);
+$("garMapa").addEventListener("click", garClickMapa);
+$("garCorte").addEventListener("click", garClickCorte);
+document.addEventListener("keydown", (e) => {
+  if ($("garModal").hidden) return;
+  if (e.key === "Escape") { garVer(false); e.stopImmediatePropagation(); return; }
+  if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  garPlay(false); garIr(garSt.k + (e.key === "ArrowLeft" ? -1 : 1)); e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+window.addEventListener("resize", () => garDibujar());
 </script>
 
 </body></html>
