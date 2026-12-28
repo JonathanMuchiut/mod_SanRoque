@@ -8,5 +8,15 @@
     "waq": true,
     "lago": "lago_2026-12-23.grg",
     "version": "20261228104555"
+  },
+  {
+    "id": "2026-12-28",
+    "archivo": "garganta_2026-12-28.grg",
+    "desde": "2026-12-28 00:00:00",
+    "hasta": "2027-01-02 00:00:00",
+    "inicio": "lago",
+    "waq": true,
+    "lago": "lago_2026-12-28.grg",
+    "version": "20261228142746"
   }
 ]
