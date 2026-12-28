@@ -11,6 +11,11 @@
 .gar-mapa canvas { display: block; max-width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: crosshair; }
 .gar-corte { display: block; width: 100%; height: clamp(230px, 36vh, 360px); background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: crosshair; }
 .gar-esc { display: block; width: min(460px, 100%); height: 44px; margin: 0 auto; }
+.gar-lim { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--muted); }
+.gar-lim label { display: inline-flex; align-items: center; gap: 5px; }
+.gar-lim input[type=number] { width: 84px; }
+.gar-lim .gar-lm { flex-basis: 100%; text-align: center; color: var(--warn); }
+.gar-lim .gar-lm:empty { display: none; }
 .gar-ley { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 13px; }
 .gar-ley span { display: inline-flex; align-items: center; gap: 6px; }
 .gar-ley i { display: inline-block; width: 14px; height: 14px; border-radius: 2px; border: 1px solid var(--line); }
@@ -555,6 +560,7 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
         <div class="gar-mapa"><canvas id="garMapaL" aria-label="Mapa de la misma zona en el modelo de todo el lago"></canvas></div></div>
     </div>
     <canvas class="gar-esc" id="garEscM" aria-label="Escala de colores del mapa"></canvas>
+    <div class="gar-lim" id="garLimM" data-q="M"><label>Mín<input type="number" step="any" data-c="lo" aria-label="Mínimo de la escala del mapa"></label><label>Máx<input type="number" step="any" data-c="hi" aria-label="Máximo de la escala del mapa"></label><label>Intervalo<input type="number" step="any" min="0" data-c="p" aria-label="Intervalo de la escala del mapa"></label><button class="btn" type="button" title="Volver a la escala automática">Auto</button><span class="gar-lm" role="status"></span></div>
     <div class="gar-ley" id="garLey" hidden></div>
     <div class="gar-h"><b id="garCorteTit">Corte longitudinal</b> <span class="hint">por el centro de la garganta (línea violeta del mapa), desde el embalse hasta el dique nuevo</span></div>
     <div class="gar-nota" id="garNota" hidden><b>Por qué difieren los niveles.</b> En la garganta el nivel queda casi fijo en el medido al inicio, porque se le hace entrar el mismo caudal que sale por la toma. En el lago resulta del balance entre lo que entra por los ríos y lo que sale por el dique, así que se aparta del medido cuando esos caudales no son exactos.</div>
@@ -563,12 +569,14 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
     <div class="gar-mod" id="garC2" hidden>Lago, en el mismo corte (este modelo no tiene el muro viejo)</div>
     <canvas class="gar-corte" id="garCorteL" aria-label="Mismo corte en el modelo de todo el lago" hidden></canvas>
     <canvas class="gar-esc" id="garEscC" aria-label="Escala de colores del corte"></canvas>
+    <div class="gar-lim" id="garLimC" data-q="C"><label>Mín<input type="number" step="any" data-c="lo" aria-label="Mínimo de la escala del corte"></label><label>Máx<input type="number" step="any" data-c="hi" aria-label="Máximo de la escala del corte"></label><label>Intervalo<input type="number" step="any" min="0" data-c="p" aria-label="Intervalo de la escala del corte"></label><button class="btn" type="button" title="Volver a la escala automática">Auto</button><span class="gar-lm" role="status"></span></div>
     <div class="gar-val" id="garVal"></div>
     <div class="gar-perf" id="garPerf" hidden>
       <label><b>Perfil vertical en</b><select id="garEst" aria-label="Punto de observación"></select></label>
       <canvas id="garPerfCv" aria-label="Perfil vertical en los dos modelos"></canvas>
+    <div class="gar-lim" id="garLimP" data-q="P"><label>Mín<input type="number" step="any" data-c="lo" aria-label="Mínimo de la escala del perfil"></label><label>Máx<input type="number" step="any" data-c="hi" aria-label="Máximo de la escala del perfil"></label><button class="btn" type="button" title="Volver a la escala automática">Auto</button><span class="gar-lm" role="status"></span></div>
     </div>
-    <p class="hint">Tocá el mapa o el corte para ver el valor. El corte exagera la escala vertical. La EML está a un costado del eje: en el corte se marca en el punto más cercano. Las cotas son las de la escala del embalse (labio del vertedero: 35,30 m).</p>
+    <p class="hint">Tocá el mapa o el corte para ver el valor. Las escalas se cambian con Mín, Máx e Intervalo; lo que queda fuera del rango toma el color del extremo. El corte exagera la escala vertical. La EML está a un costado del eje: en el corte se marca en el punto más cercano. Las cotas son las de la escala del embalse (labio del vertedero: 35,30 m).</p>
     <p class="msg" id="garMsg"></p>
   </div>
 </div>
@@ -4381,7 +4389,7 @@ function garEml(d) {
   const co = d.h.corte, x = GAR_EML[0] - d.h.x0, y = GAR_EML[1] - d.h.y0; let i = 0, m = Infinity;
   co.x.forEach((a, j) => { const q = Math.hypot(a - x, co.y[j] - y); if (q < m) { m = q; i = j; } }); return m < 150 ? { x, y, i, s: co.s[i], lejos: m } : null;
 }
-const garSt = { med: [], cat: null, d: null, l: null, comp: false, k: 0, tok: 0, timer: 0, marca: null, mT: null, cT: null };
+const garSt = { escU: {}, med: [], cat: null, d: null, l: null, comp: false, k: 0, tok: 0, timer: 0, marca: null, mT: null, cT: null };
 const garMsg = (t) => { $("garMsg").textContent = t || ""; };
 const garCss = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const garFnt = (s, w = 400) => `${w} ${s}px "Calibri", "Carlito", Arial, sans-serif`;
@@ -4441,7 +4449,55 @@ function garEscalas(v, w) {                        // w: la misma variable en el
     v.escM = esc(0, los2((q) => [q.mapa])[1], "jet");
     const r = los2((q) => [q.corte]), m = Math.max(-r[0], r[1]); v.escC = esc(-m, m, "rdylbu", true);
   } else { const r = los2((q) => [q.mapa, q.corte]); v.escM = v.escC = esc(r[0], r[1], "jet"); }
-  if (w) { w.escM = v.escM; w.escC = v.escC; }
+  v.autoM = v.escM; v.autoC = v.escC; garEscUsar(v);
+  if (w) { w.escM = v.escM; w.escC = v.escC; w.autoM = v.autoM; w.autoC = v.autoC; }
+}
+/* escala elegida por el usuario: se guarda por variable y por gráfico (M mapa, C corte, P perfil) mientras el visor está abierto,
+   y vale para todas las corridas y para el lago. Lo que no se eligió sigue automático. */
+function garEscUsar(v) {
+  const una = v.autoM === v.autoC; v.escC = garEscArmar(v, "C", v.autoC); v.escM = una ? v.escC : garEscArmar(v, "M", v.autoM);
+}
+function garEscArmar(v, q, au) {
+  const u = garSt.escU[v.id + q]; if (!u) return au;
+  let lo = u.lo ?? au.lo, hi = u.hi ?? au.hi, B; if (!(hi > lo)) return au;
+  if (u.p) {                                            // con intervalo propio, los extremos automáticos se llevan a un múltiplo
+    if (u.lo == null) lo = Math.floor(lo / u.p + 1e-9) * u.p;
+    if (u.hi == null) hi = Math.ceil(hi / u.p - 1e-9) * u.p;
+    B = Math.max(1, Math.ceil((hi - lo) / u.p - 1e-6)); hi = lo + B * u.p;
+  } else {                                              // sin intervalo: el redondo que divide justo el rango y da más cerca de 10 franjas
+    B = 10; let m = Infinity;
+    for (const n of [10, 8, 12, 6, 15, 5]) { const s = niceStep(hi - lo, n), b = (hi - lo) / s, e = Math.abs(b - 10); if (Math.abs(b - Math.round(b)) < 1e-6 && e < m) { m = e; B = Math.round(b); } }
+  }
+  const p = (hi - lo) / B, cols = [];
+  if (q === "C" && v.id === "mag") {                    // corte de velocidad: el color neutro queda siempre en cero
+    const cm = cmapFn("rdylbu"), t = Math.max(Math.abs(lo), Math.abs(hi)); for (let b = 0; b < B; b++) cols.push(css(cm(0.5 + (lo + (b + 0.5) * p) / t / 2)));
+  } else { const cm = cmapFn("jet"); for (let b = 0; b < B; b++) cols.push(css(cm((b + 0.5) / B))); }
+  return { lo, hi, p, B, cols, bin: (x) => Math.max(0, Math.min(B - 1, Math.floor((x - lo) / (hi - lo) * B + 1e-9))) };
+}
+const garRed = (x) => Number(x.toPrecision(5));
+function garEscCtl(q, e, ver) {                          // muestra los valores en uso
+  const c = $("garLim" + q); c.hidden = !ver; if (!ver || !e) return;
+  const u = garSt.escU[$("garVar").value + q];
+  for (const i of c.querySelectorAll("input")) if (i !== document.activeElement) i.value = garRed(e[i.dataset.c]);
+  c.querySelector("button").disabled = !u;
+}
+function garEscCambio(q, campo, txt) {
+  const v = garVarSel(), c = $("garLim" + q), msj = c.querySelector(".gar-lm"), k = v.id + q, u = { ...(garSt.escU[k] || {}) }, x = txt.trim() === "" ? null : Number(txt);
+  const act = q === "P" ? garSt.escP : q === "M" ? v.escM : v.escC; msj.textContent = "";
+  if (x === null) delete u[campo]; else if (Number.isFinite(x)) u[campo] = x;
+  const lo = u.lo ?? act.lo, hi = u.hi ?? act.hi; let mal = "";
+  if (!(hi > lo)) mal = "El máximo tiene que ser mayor que el mínimo.";
+  else if (u.p != null && !(u.p > 0)) mal = "El intervalo tiene que ser mayor que cero.";
+  else if (u.p && (hi - lo) / u.p > 60) mal = "Con ese intervalo salen más de 60 franjas: elegí uno más grande.";
+  if (mal) msj.textContent = mal;
+  else {
+    if (Object.keys(u).length) garSt.escU[k] = u; else delete garSt.escU[k];
+    if (q !== "P") { garEscTodas(v); const e = q === "M" ? v.escM : v.escC; if (u.hi != null && Math.abs(e.hi - u.hi) > 1e-6 * Math.max(1, Math.abs(u.hi))) msj.textContent = `El máximo pasó a ${String(garRed(e.hi)).replace(".", ",")} para que entre un número entero de intervalos.`; }
+  }
+  garDibujar();
+}
+function garEscTodas(v) {
+  garEscUsar(v); const l = garSt.l && garSt.l.vars.find((w) => w.id === v.id); if (l) { l.escM = v.escM; l.escC = v.escC; }
 }
 const garVarDe = (d) => d.vars.find((v) => v.id === $("garVar").value);
 const garLago = () => garSt.comp && garSt.l ? garSt.l : null;
@@ -4489,7 +4545,7 @@ function garMapa(d = garSt.d, id = "garMapa") {
   x.lineWidth = 0.7; for (const [b, p] of gr) { x.fillStyle = x.strokeStyle = lim ? garColLim(b) : v.escM.cols[b]; x.fill(p); x.stroke(p); }
   if (v.id === "mag") {
     // una flecha por cuadro de 26 px, con largo proporcional a la velocidad
-    const S = 26, L = 24 / v.escM.hi, vis = new Map();
+    const S = 26, L = 24 / v.autoM.hi, vis = new Map();
     for (let i = 0; i < d.ns; i++) {
       const a = PX(d.cx[i]), b = PY(d.cy[i]); if (a < 0 || b < 0 || a > W || b > H || !Number.isFinite(v.u[o + i])) continue;
       const q = Math.floor(a / S) + 1000 * Math.floor(b / S), t = Math.hypot(a % S - S / 2, b % S - S / 2), z = vis.get(q); if (!z || t < z[0]) vis.set(q, [t, a, b, i]);
@@ -4588,7 +4644,7 @@ function garCorte(d = garSt.d, id = "garCorte") {
   }
   x.fillStyle = fondoT[1]; x.beginPath(); x.moveTo(X(s0), Y(z0)); for (let i = 0; i < n; i++) { const z = co.fondo[i] ?? z1; x.lineTo(X(ini(i)), Y(z)); x.lineTo(X(fin(i)), Y(z)); } x.lineTo(X(s1), Y(z0)); x.closePath(); x.fill();
   if (v.id === "mag") {
-    x.beginPath(); const S = 44, esc = 34 / v.escC.hi; let ult = -1e9;
+    x.beginPath(); const S = 44, esc = 34 / v.autoC.hi; let ult = -1e9;
     for (let i = 0; i < n; i++) {
       const xx = X(co.s[i]), pr = d.prof[k * n + i]; if (co.s[i] < s0 || xx - ult < S || !Number.isFinite(pr)) continue; ult = xx; let z = co.fondo[i] + pr, py = -1e9;
       for (let q = 0; q < d.K; q++) { const zc = z - d.h.capas[q] * pr / 2; z -= d.h.capas[q] * pr; if (Y(zc) - py < 13) continue; py = Y(zc); const w = v.corte[(k * d.K + q) * n + i] * esc; garFlecha(x, xx - w / 2, py, w, 0); }
@@ -4640,6 +4696,8 @@ function garPerfil() {
   for (const m of mios) for (const a of m.v) { if (a < v0) v0 = a; if (a > v1) v1 = a; }
   const med = mios.reduce((b, m) => Math.abs(m.tms - td) <= 54e5 && (!b || Math.abs(m.tms - td) < Math.abs(b.tms - td)) ? m : b, null);
   const g = Math.max((v1 - v0) * 0.05, 1e-3); v0 -= g; v1 += g;
+  const uP = garSt.escU[$("garVar").value + "P"]; if (uP && (uP.hi ?? v1) > (uP.lo ?? v0)) { v0 = uP.lo ?? v0; v1 = uP.hi ?? v1; }
+  garSt.escP = { lo: v0, hi: v1 };
   const z0 = Math.floor(Math.min(...cs.map((c) => c[3])) - 0.5), z1 = Math.ceil(d.h.cero + Math.max(...d.h.nivel) + 0.2);
   const X = (a) => L + (a - v0) / (v1 - v0) * (W - L - R), Y = (z) => T + (z1 - z) / (z1 - z0) * (H - T - B);
   x.strokeStyle = garCss("--line"); x.fillStyle = garCss("--muted"); x.lineWidth = 1; x.textAlign = "center"; x.textBaseline = "top";
@@ -4649,17 +4707,18 @@ function garPerfil() {
   const v = garVarSel(); x.textAlign = "center"; x.fillText((v.id === "mag" ? "Velocidad" : v.nombreCorte) + ` [${v.unidad}]`, (L + W - R) / 2, H - 10);
   x.save(); x.translate(14, T + (H - T - B) / 2); x.rotate(-Math.PI / 2); x.fillText("Cota [m]", 0, 0); x.restore();
   let lx = L + 4; x.textAlign = "left";
+  const recorte = () => { x.save(); x.beginPath(); x.rect(L, T, W - L - R, H - T - B); x.clip(); };
   for (const [a, b, c, f] of cs) {
-    x.strokeStyle = x.fillStyle = GAR_COL[a]; x.lineWidth = 2.2; x.beginPath(); c.forEach(([p, z], i) => i ? x.lineTo(X(p), Y(z)) : x.moveTo(X(p), Y(z))); x.stroke();
-    for (const [p, z] of c) { x.beginPath(); x.arc(X(p), Y(z), 2.8, 0, 2 * Math.PI); x.fill(); }
+    x.strokeStyle = x.fillStyle = GAR_COL[a]; x.lineWidth = 2.2; recorte(); x.beginPath(); c.forEach(([p, z], i) => i ? x.lineTo(X(p), Y(z)) : x.moveTo(X(p), Y(z))); x.stroke();
+    for (const [p, z] of c) { x.beginPath(); x.arc(X(p), Y(z), 2.8, 0, 2 * Math.PI); x.fill(); } x.restore();
     x.setLineDash([5, 4]); x.lineWidth = 1.2; x.beginPath(); x.moveTo(L, Y(f)); x.lineTo(W - R, Y(f)); x.stroke(); x.setLineDash([]);
     x.fillRect(lx, 13, 18, 3); const s = `${b} (fondo ${satNum(f, 1)} m)`; x.fillStyle = garCss("--ink"); x.fillText(s, lx + 23, 15); lx += 36 + x.measureText(s).width;
   }
   if (med) {
     // de profundidad a cota con el nivel medido; si falta, con el de la garganta
     const sup = Number.isFinite(med.nivel) ? med.nivel : d.h.cero + d.h.nivel[k], p = med.v.map((a, i) => [X(a), Y(sup - med.z[i])]);
-    x.strokeStyle = GAR_COL.medido; x.lineWidth = 1; x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke();
-    for (const [a, b] of p) { x.beginPath(); x.arc(a, b, 3.6, 0, 2 * Math.PI); x.fillStyle = "#ffd400"; x.fill(); x.lineWidth = 1.2; x.stroke(); }
+    recorte(); x.strokeStyle = GAR_COL.medido; x.lineWidth = 1; x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke();
+    for (const [a, b] of p) { x.beginPath(); x.arc(a, b, 3.6, 0, 2 * Math.PI); x.fillStyle = "#ffd400"; x.fill(); x.lineWidth = 1.2; x.stroke(); } x.restore(); x.strokeStyle = GAR_COL.medido; x.lineWidth = 1.2;
     x.beginPath(); x.arc(lx + 5, 14.5, 3.6, 0, 2 * Math.PI); x.fillStyle = "#ffd400"; x.fill(); x.stroke(); x.fillStyle = garCss("--ink"); x.textAlign = "left";
     x.fillText("Medido" + (med.tms === td ? "" : " " + med.t.slice(11, 16)), lx + 13, 15);
   } else if (garSt.med.some((m) => m.estacion === $("garEst").value && m.variable === $("garVar").value)) { x.fillStyle = garCss("--muted"); x.textAlign = "left"; x.fillText("Sin medición", lx, 15); }
@@ -4682,7 +4741,7 @@ async function garComparar() {
   garDibujar();
 }
 function garBarra(c, e, tit) {
-  const r = c.getBoundingClientRect(), W = r.width || 460, x = garLienzo(c, W, 44), L = 16, bw = W - 32, dec = decimalsFor(e.p);
+  const r = c.getBoundingClientRect(), W = r.width || 460, x = garLienzo(c, W, 44), L = 16, bw = W - 32, dec = Math.min(4, Math.max(decimalsFor(garRed(e.p)), decimalsFor(garRed(e.lo))));
   e.cols.forEach((q, i) => { x.fillStyle = q; x.fillRect(L + bw * i / e.B, 4, bw / e.B + 0.6, 13); });
   x.strokeStyle = garCss("--line"); x.strokeRect(L + 0.5, 4.5, bw - 1, 12); x.fillStyle = garCss("--muted"); x.font = garFnt(12); x.textBaseline = "top"; x.textAlign = "center";
   const cada = Math.ceil(e.B / 8); for (let i = 0; i <= e.B; i += cada) { let t = (e.lo + i * e.p).toFixed(dec); if (/^-0(\.0*)?$/.test(t)) t = t.slice(1); x.fillText(t.replace(".", ","), L + bw * i / e.B, 19); }
@@ -4705,6 +4764,7 @@ function garDibujar() {
   garMapa(); garCorte(); if (l) { garMapa(l, "garMapaL"); garCorte(l, "garCorteL"); }
   $("garPerf").hidden = lim || !d.ne; if (!$("garPerf").hidden) garPerfil();
   if (!lim) { if (!una) garBarra($("garEscM"), v.escM, v.nombre + un); garBarra($("garEscC"), v.escC, v.id === "mag" ? "Hacia el embalse  ←   Velocidad [m/s]   →  hacia el dique" : v.nombreCorte + un + " (mapa y corte)"); }
+  garEscCtl("M", v.escM, !lim && !una); garEscCtl("C", v.escC, !lim); garEscCtl("P", garSt.escP, !$("garPerf").hidden);
   garValor();
 }
 function garTexto(v, x) {
@@ -4774,7 +4834,14 @@ $("garX").onclick = () => garVer(false);
 $("garModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) garVer(false); });
 $("garCorrida").onchange = (e) => garAbrir(e.target.value);
 $("garComp").onchange = () => garComparar();
-for (const id of ["garVar", "garVista", "garEst"]) $(id).onchange = () => garDibujar();
+for (const id of ["garVar", "garVista", "garEst"]) $(id).onchange = () => { for (const m of document.querySelectorAll(".gar-lm")) m.textContent = ""; garDibujar(); };
+for (const c of document.querySelectorAll(".gar-lim")) {
+  const q = c.dataset.q;
+  for (const i of c.querySelectorAll("input")) {
+    i.onchange = () => { garEscCambio(q, i.dataset.c, i.value); if (garSt.d) { const v = garVarSel(), e = q === "P" ? garSt.escP : q === "M" ? v.escM : v.escC; i.value = garRed(e[i.dataset.c]); } };
+  }
+  c.querySelector("button").onclick = () => { if (!garSt.d) return; const v = garVarSel(); delete garSt.escU[v.id + q]; c.querySelector(".gar-lm").textContent = ""; if (q !== "P") garEscTodas(v); garDibujar(); };
+}
 $("garSlider").oninput = (e) => { garPlay(false); garIr(+e.target.value); };
 $("garPrev").onclick = () => { garPlay(false); garIr(garSt.k - 1); };
 $("garNext").onclick = () => { garPlay(false); garIr(garSt.k + 1); };
