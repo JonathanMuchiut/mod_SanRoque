@@ -466,27 +466,6 @@
    "cirro_usado": 0.0
   },
   {
-   "fecha": "2026-12-27",
-   "hora_utc": "14:31",
-   "satelite": "sentinel-2b",
-   "escenas": [
-    "S2B_T20JLL_20261227T142055_L2A"
-   ],
-   "coleccion": "sentinel-2-c1-l2a",
-   "nubes_escena": 73.523927,
-   "chl": "chl_20261227.png",
-   "rgb": "rgb_20261227.jpg",
-   "cobertura": 0.312,
-   "n": 11669,
-   "ndci_mediana": 0.0686,
-   "fuera_calibracion": 0.0,
-   "mediana": 23.3,
-   "p10": 21.7,
-   "p90": 33.7,
-   "max": 191.9,
-   "cirro_usado": 0.359
-  },
-  {
    "fecha": "2026-12-29",
    "hora_utc": "14:21",
    "satelite": "sentinel-2c",
