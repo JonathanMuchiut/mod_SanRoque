@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-21 18:12 UTC",
+ "actualizado": "2026-12-30 18:37 UTC",
  "fuente_imagenes": "Sentinel-2 L2A (Copernicus/ESA) vía Earth Search, colección sentinel-2-c1-l2a",
  "reflectancia": "reflectancia BOA = DN x escala + offset",
  "grilla": {
@@ -463,6 +463,48 @@
    "p10": 21.6,
    "p90": 25.0,
    "max": 126.7,
+   "cirro_usado": 0.0
+  },
+  {
+   "fecha": "2026-12-27",
+   "hora_utc": "14:31",
+   "satelite": "sentinel-2b",
+   "escenas": [
+    "S2B_T20JLL_20261227T142055_L2A"
+   ],
+   "coleccion": "sentinel-2-c1-l2a",
+   "nubes_escena": 73.523927,
+   "chl": "chl_20261227.png",
+   "rgb": "rgb_20261227.jpg",
+   "cobertura": 0.312,
+   "n": 11669,
+   "ndci_mediana": 0.0686,
+   "fuera_calibracion": 0.0,
+   "mediana": 23.3,
+   "p10": 21.7,
+   "p90": 33.7,
+   "max": 191.9,
+   "cirro_usado": 0.359
+  },
+  {
+   "fecha": "2026-12-29",
+   "hora_utc": "14:21",
+   "satelite": "sentinel-2c",
+   "escenas": [
+    "S2C_T20JLL_20261229T141940_L2A"
+   ],
+   "coleccion": "sentinel-2-c1-l2a",
+   "nubes_escena": 16.531189,
+   "chl": "chl_20261229.png",
+   "rgb": "rgb_20261229.jpg",
+   "cobertura": 0.986,
+   "n": 36826,
+   "ndci_mediana": 0.0765,
+   "fuera_calibracion": 0.001,
+   "mediana": 25.6,
+   "p10": 21.7,
+   "p90": 36.2,
+   "max": 229.8,
    "cirro_usado": 0.0
   }
  ]
